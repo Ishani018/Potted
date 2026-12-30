@@ -1,0 +1,830 @@
+{
+ "beat": 0.75,
+ "first": 0.42,
+ "trailer": {
+  "size": "wide",
+  "length": 54.0,
+  "scenes": [
+   {
+    "sky": "sunrise",
+    "to": 6.42,
+    "title": "In a little town under a castle...",
+    "at": 1.3
+   },
+   {
+    "clip": "street",
+    "from": 2.6,
+    "to": 9.42,
+    "title": "there is a little plant shop."
+   },
+   {
+    "clip": "home",
+    "from": 0.6,
+    "to": 12.42,
+    "title": "And it is yours.",
+    "look": [
+     960,
+     560,
+     1,
+     900,
+     720,
+     1.18
+    ]
+   },
+   {
+    "clip": "water",
+    "from": 1.0,
+    "to": 15.42,
+    "title": "Water it",
+    "look": [
+     960,
+     430,
+     1.3,
+     960,
+     460,
+     1.6
+    ]
+   },
+   {
+    "clip": "grow",
+    "from": 0.5,
+    "speed": 1.35,
+    "to": 18.42,
+    "title": "Watch it bloom",
+    "look": [
+     960,
+     560,
+     1,
+     960,
+     600,
+     1.12
+    ]
+   },
+   {
+    "clip": "florist",
+    "from": 0.8,
+    "to": 21.42,
+    "title": "Meet the neighbours",
+    "look": [
+     860,
+     600,
+     1.1,
+     840,
+     600,
+     1.28
+    ]
+   },
+   {
+    "clip": "bouquet",
+    "from": 0,
+    "speed": 1.6,
+    "to": 27.42,
+    "title": "Tie every bouquet by hand",
+    "look": [
+     960,
+     540,
+     1,
+     1000,
+     560,
+     1.08
+    ]
+   },
+   {
+    "clip": "petshop",
+    "from": 0.5,
+    "to": 30.42,
+    "title": "Bring a friend home",
+    "look": [
+     760,
+     600,
+     1.12,
+     1160,
+     620,
+     1.12
+    ]
+   },
+   {
+    "clip": "care",
+    "from": 2.2,
+    "speed": 1.9,
+    "to": 33.42,
+    "title": "Scrub muddy paws",
+    "look": [
+     640,
+     680,
+     1.25,
+     620,
+     690,
+     1.4
+    ],
+    "tx": 0.76,
+    "ty": 0.16
+   },
+   {
+    "clip": "town",
+    "from": 0.8,
+    "speed": 1.2,
+    "to": 36.42,
+    "title": "Wander the town"
+   },
+   {
+    "clip": "build",
+    "from": 0.1,
+    "speed": 1.14,
+    "to": 45.42,
+    "title": "Build your dream house",
+    "at": 0.6,
+    "hold": 3.2
+   },
+   {
+    "clip": "flat",
+    "from": 0.6,
+    "to": 48.42,
+    "title": "Make it cozy",
+    "look": [
+     560,
+     660,
+     1.4,
+     1360,
+     660,
+     1.4
+    ]
+   },
+   {
+    "end": "wide",
+    "to": 54.0,
+    "title": "Coming soon"
+   }
+  ]
+ },
+ "reels": {
+  "1_grow": {
+   "hour": "morning",
+   "song": 0.42,
+   "scenes": [
+    {
+     "clip": "water",
+     "from": 0.5,
+     "to": 5.25,
+     "title": "Water one thirsty poppy...",
+     "look": [
+      960,
+      430,
+      1.35,
+      960,
+      470,
+      1.75
+     ]
+    },
+    {
+     "clip": "grow",
+     "from": 0.3,
+     "to": 10.5,
+     "title": "and watch the whole shelf bloom",
+     "look": [
+      960,
+      600,
+      1,
+      960,
+      560,
+      1.12
+     ]
+    },
+    {
+     "clip": "balcony",
+     "from": 0.2,
+     "to": 13.5,
+     "title": "Then hang some on the balcony",
+     "look": [
+      960,
+      480,
+      1,
+      960,
+      440,
+      1.15
+     ]
+    },
+    {
+     "end": "tall",
+     "to": 17.25,
+     "title": "Coming soon"
+    }
+   ]
+  },
+  "2_bouquet": {
+   "hour": "golden",
+   "song": 12.42,
+   "scenes": [
+    {
+     "clip": "florist",
+     "from": 0.6,
+     "to": 3.75,
+     "title": "A customer walks in...",
+     "look": [
+      820,
+      600,
+      1.1,
+      830,
+      600,
+      1.4
+     ]
+    },
+    {
+     "clip": "bouquet",
+     "from": 0,
+     "speed": 1.0,
+     "to": 13.5,
+     "title": "Tie them a bouquet by hand",
+     "look": [
+      1270,
+      540,
+      1,
+      1240,
+      540,
+      1.02
+     ]
+    },
+    {
+     "end": "tall",
+     "to": 17.25,
+     "title": "Coming soon"
+    }
+   ]
+  },
+  "3_pets": {
+   "hour": "sunset",
+   "song": 24.42,
+   "scenes": [
+    {
+     "clip": "petshop",
+     "from": 0.4,
+     "to": 4.5,
+     "title": "Who would you take home?",
+     "look": [
+      640,
+      620,
+      1.15,
+      1240,
+      640,
+      1.2
+     ]
+    },
+    {
+     "clip": "care",
+     "from": 1.4,
+     "speed": 1.25,
+     "to": 12.0,
+     "title": "Somebody rolled in the mud",
+     "look": [
+      600,
+      700,
+      1.25,
+      600,
+      700,
+      1.3
+     ]
+    },
+    {
+     "clip": "home",
+     "from": 0.8,
+     "to": 15.0,
+     "title": "Then everyone piles in",
+     "look": [
+      980,
+      700,
+      1.15,
+      900,
+      760,
+      1.4
+     ]
+    },
+    {
+     "end": "tall",
+     "to": 18.75,
+     "title": "Coming soon"
+    }
+   ]
+  },
+  "4_build": {
+   "hour": "evening",
+   "song": 30.42,
+   "scenes": [
+    {
+     "clip": "build",
+     "from": 0.0,
+     "to": 10.5,
+     "title": "From an empty field...",
+     "look": [
+      880,
+      540,
+      1,
+      880,
+      540,
+      1.02
+     ]
+    },
+    {
+     "clip": "house",
+     "from": 0.6,
+     "to": 15.0,
+     "title": "to a home with neighbours",
+     "look": [
+      900,
+      560,
+      1.0,
+      860,
+      560,
+      1.25
+     ]
+    },
+    {
+     "end": "tall",
+     "to": 18.75,
+     "title": "Coming soon"
+    }
+   ]
+  },
+  "5_cozy": {
+   "hour": "night",
+   "song": 6.42,
+   "scenes": [
+    {
+     "clip": "flat",
+     "from": 0.4,
+     "to": 5.25,
+     "title": "Which room is yours?",
+     "look": [
+      420,
+      640,
+      1.45,
+      1420,
+      640,
+      1.45
+     ]
+    },
+    {
+     "clip": "home",
+     "from": 0.2,
+     "to": 9.0,
+     "title": "Sofa first. Chores later.",
+     "look": [
+      980,
+      700,
+      1.15,
+      900,
+      760,
+      1.4
+     ]
+    },
+    {
+     "clip": "sunroom",
+     "from": 0.4,
+     "to": 12.75,
+     "title": "Plants everywhere",
+     "look": [
+      620,
+      540,
+      1,
+      1280,
+      540,
+      1
+     ]
+    },
+    {
+     "end": "tall",
+     "to": 16.5,
+     "title": "Coming soon"
+    }
+   ]
+  },
+  "6_town": {
+   "hour": "dusk",
+   "song": 0.42,
+   "scenes": [
+    {
+     "clip": "street",
+     "from": 0.2,
+     "to": 4.5,
+     "title": "POV: you just moved to a tiny town",
+     "look": [
+      960,
+      480,
+      1.0,
+      960,
+      520,
+      1.2
+     ]
+    },
+    {
+     "clip": "town",
+     "from": 0.6,
+     "to": 9.0,
+     "title": "Everything glows at night",
+     "look": [
+      960,
+      540,
+      1,
+      960,
+      540,
+      1.08
+     ]
+    },
+    {
+     "clip": "market",
+     "from": 0.4,
+     "to": 12.0,
+     "title": "Sell flowers at the market",
+     "look": [
+      960,
+      540,
+      1,
+      960,
+      560,
+      1.2
+     ]
+    },
+    {
+     "end": "tall",
+     "to": 15.75,
+     "title": "Coming soon"
+    }
+   ]
+  }
+ },
+ "long": {
+  "song": 0,
+  "scenes": [
+   {
+    "to": 6.42,
+    "sky": "sunrise",
+    "at": 1.0,
+    "title": "A whole day in Potted"
+   },
+   {
+    "to": 10.92,
+    "clip": "home",
+    "from": 0,
+    "look": [
+     960,
+     560,
+     1,
+     900,
+     720,
+     1.12
+    ],
+    "hold": 2.6,
+    "title": "Good morning"
+   },
+   {
+    "to": 16.62,
+    "clip": "water",
+    "from": 0,
+    "look": [
+     960,
+     430,
+     1.15,
+     960,
+     460,
+     1.45
+    ],
+    "hold": 2.6,
+    "title": "Water the garden"
+   },
+   {
+    "to": 23.12,
+    "clip": "grow",
+    "from": 0,
+    "look": [
+     960,
+     560,
+     1,
+     960,
+     600,
+     1.08
+    ],
+    "hold": 2.6,
+    "title": "Watch it bloom"
+   },
+   {
+    "to": 27.82,
+    "clip": "balcony",
+    "from": 0,
+    "look": [
+     960,
+     500,
+     1.12,
+     960,
+     440,
+     1
+    ],
+    "hold": 2.6
+   },
+   {
+    "to": 37.42,
+    "clip": "nursery",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Pick out something new"
+   },
+   {
+    "to": 41.62,
+    "clip": "street",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     480,
+     1.12
+    ],
+    "hold": 2.6,
+    "title": "Down to the town"
+   },
+   {
+    "to": 57.52,
+    "clip": "serve",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Open the shop"
+   },
+   {
+    "to": 67.32,
+    "clip": "bouquet",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Tie a bouquet"
+   },
+   {
+    "to": 71.02,
+    "clip": "market",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1.08
+    ],
+    "hold": 2.6,
+    "title": "Off to the market"
+   },
+   {
+    "to": 77.32,
+    "clip": "sell",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6
+   },
+   {
+    "to": 82.92,
+    "clip": "petshop",
+    "from": 0,
+    "look": [
+     760,
+     600,
+     1.12,
+     1160,
+     620,
+     1.12
+    ],
+    "hold": 2.6,
+    "title": "Say hello to the cats"
+   },
+   {
+    "to": 89.12,
+    "clip": "adopt",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6
+   },
+   {
+    "to": 93.82,
+    "clip": "foster",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     600,
+     1.06
+    ],
+    "hold": 2.6,
+    "title": "Visit the foster room"
+   },
+   {
+    "to": 98.02,
+    "clip": "petfood",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     1050,
+     540,
+     1.05
+    ],
+    "hold": 2.6,
+    "title": "Stock up on snacks"
+   },
+   {
+    "to": 109.02,
+    "clip": "care",
+    "from": 0,
+    "look": [
+     700,
+     620,
+     1.1,
+     640,
+     680,
+     1.3
+    ],
+    "hold": 2.6,
+    "title": "Somebody rolled in the mud",
+    "tx": 0.72,
+    "ty": 0.1
+   },
+   {
+    "to": 116.42,
+    "clip": "journal",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Write it all down"
+   },
+   {
+    "to": 121.62,
+    "clip": "lobby",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Up to the flats"
+   },
+   {
+    "to": 126.32,
+    "clip": "flats",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6
+   },
+   {
+    "to": 132.02,
+    "clip": "flat",
+    "from": 0,
+    "look": [
+     560,
+     660,
+     1.4,
+     1360,
+     660,
+     1.4
+    ],
+    "hold": 2.6
+   },
+   {
+    "to": 142.42,
+    "clip": "build",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Build a house of your own"
+   },
+   {
+    "to": 153.62,
+    "clip": "hands",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1
+    ],
+    "hold": 2.6,
+    "title": "Move the sofa in",
+    "tx": 0.5,
+    "ty": 0.16
+   },
+   {
+    "to": 159.32,
+    "clip": "house",
+    "from": 0,
+    "look": [
+     900,
+     560,
+     1.0,
+     860,
+     560,
+     1.2
+    ],
+    "hold": 2.6,
+    "title": "The neighbours move in"
+   },
+   {
+    "to": 164.02,
+    "clip": "sunroom",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1.08
+    ],
+    "hold": 2.6,
+    "title": "One more look at the plants"
+   },
+   {
+    "to": 169.22,
+    "clip": "town",
+    "from": 0,
+    "look": [
+     960,
+     540,
+     1,
+     960,
+     540,
+     1.06
+    ],
+    "hold": 2.6,
+    "title": "Good night, town"
+   },
+   {
+    "to": 176.22,
+    "end": "wide",
+    "at": 1.0,
+    "title": "Coming soon"
+   }
+  ]
+ }
+}

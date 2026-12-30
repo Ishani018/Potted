@@ -53,7 +53,7 @@ Use the same email as your FinLit listing.
 The first release of Potted. Happy growing!
 
 ## Pictures
-- Feature graphic: `feature_graphic_1024x500.png`
+- Feature graphic: `feature_graphic_1024x500.jpg`
 - Phone: `screenshots/android_phone` (1920 x 1080)
 - 7 and 10 inch tablet: `screenshots/android_tablet` (2560 x 1440)
 - Icon: `../../assets/icon/icon.png` (Play asks for 512 x 512: `icon_512.png`)

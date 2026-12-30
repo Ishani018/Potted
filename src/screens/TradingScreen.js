@@ -92,8 +92,8 @@ export default function TradingScreen({ navigation }) {
                 <Text style={styles.sub}>Tap one on the left, or open My flowers.</Text>
               </View>
             ) : (
-              <View style={{ flexDirection: 'row', gap: 18, alignItems: 'flex-start' }}>
-                <View style={styles.pic}><Image source={TRADE_IMAGES[active.img]} style={{ width: 84, height: 80 }} resizeMode="contain" /></View>
+              <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+                <View style={styles.pic}><Image source={TRADE_IMAGES[active.img]} style={{ width: 72, height: 70 }} resizeMode="contain" /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name}>{active.name}</Text>
                   <View style={styles.rowLine}><Text style={styles.key}>Price each</Text><Text style={styles.val}>{active.price} coins</Text></View>
@@ -102,7 +102,7 @@ export default function TradingScreen({ navigation }) {
                     <TouchableOpacity onPress={() => setQty((q) => Math.max(1, q - 1))} hitSlop={10} activeOpacity={0.8}><Image source={SET_UI.left.src} style={styles.arrow} resizeMode="contain" /></TouchableOpacity>
                     <View style={styles.qtyBox}><Text style={styles.qtyNum}>{qty}</Text></View>
                     <TouchableOpacity onPress={() => setQty((q) => Math.min(have, q + 1))} hitSlop={10} activeOpacity={0.8}><Image source={SET_UI.right.src} style={styles.arrow} resizeMode="contain" /></TouchableOpacity>
-                    <PlateBtn label="All" onPress={() => setQty(have)} w={64} h={34} />
+                    <PlateBtn label="All" onPress={() => setQty(have)} w={54} h={34} />
                   </View>
                 </View>
               </View>
@@ -175,14 +175,14 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', right: 2, top: 0, backgroundColor: '#8a5a2a', borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeTxt: { fontFamily: SERIF, fontSize: 11.5, color: '#fff3d0' },
   detail: { flex: 1, minHeight: 190, justifyContent: 'space-between', paddingLeft: 6 },
-  pic: { width: 100, height: 100, borderRadius: 14, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', alignItems: 'center', justifyContent: 'center' },
+  pic: { width: 87, height: 87, borderRadius: 14, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: SERIF, fontSize: 20.5, color: '#4a2a10' },
   rowLine: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#e2d2b4', paddingVertical: 5 },
   key: { fontFamily: SERIF, fontSize: 14, color: '#7a5030' },
   val: { fontFamily: SERIF, fontSize: 13, color: '#4a2a10' },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 },
-  arrow: { width: 34, height: 31 },
-  qtyBox: { minWidth: 52, paddingVertical: 4, alignItems: 'center', backgroundColor: '#fff6df', borderWidth: 2, borderColor: '#cbb08a', borderRadius: 10 },
+  qtyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginTop: 16 },
+  arrow: { width: 30, height: 30 },
+  qtyBox: { minWidth: 44, paddingVertical: 4, alignItems: 'center', backgroundColor: '#fff6df', borderWidth: 2, borderColor: '#cbb08a', borderRadius: 10 },
   qtyNum: { fontFamily: SERIF, fontSize: 18.5, color: '#4a2a10' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
   total: { fontFamily: SERIF, fontSize: 22, color: '#4a2a10' },
