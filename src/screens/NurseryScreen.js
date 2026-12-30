@@ -50,9 +50,34 @@ const CAN_SPOT = [662, 649];
 const REGISTER = { x0: 1346, y0: 652, x1: 1578, y1: 878 };
 const LCD = { x: 1462, y: 707 };
 const MAX_BASKET = 10;
-// The cloth on the counter, where the things you want stand in a row. Anything dropped below its top edge counts.
-const CLOTH = { x0: 300, x1: 1196, y: 862, top: 700 };
-const spotOn = (i) => [CLOTH.x0 + 48 + i * ((CLOTH.x1 - CLOTH.x0 - 96) / (MAX_BASKET - 1)), CLOTH.y];
+// The cloth on the counter. A thing stands where you let go of it; top is how low its feet must be to count as on the counter.
+const CLOTH = { back: 806, front: 884, top: 715 };
+const clothEdges = (y) => { const t = (y - 786) / 105; return [305 - 67 * t, 1183 + 71 * t]; };
+// The counter is nearer to you than the shelves, so things grow as they come towards it.
+const nearness = (it) => Math.min(1.5, 190 / it.h);
+const sizeAt = (it, feetY) => 1 + (nearness(it) - 1) * Math.max(0, Math.min(1, (feetY - 560) / 200));
+const SHELF_SIZE = Object.fromEntries(STOCK.map(({ id, it }) => [id, { w: it.w, h: it.h }]));
+const sized = (id) => { const d = describe(id); return { ...d, ...(SHELF_SIZE[id] || { w: d.w, h: d.h }) }; };
+// The free spot nearest to where you let go. Things may stand in front of each other, but never on top of each other.
+function clothSpot(id, p, others) {
+  const it = sized(id), half = it.w * nearness(it) / 2;
+  let best = null, least = Infinity;
+  for (let y = CLOTH.back; y <= CLOTH.front; y += 6) {
+    const [l, r] = clothEdges(y);
+    const fit = (x) => Math.max(l + half + 4, Math.min(r - half - 4, x));
+    const tries = [fit(p[0])];
+    for (let x = l + half + 4; x <= r - half - 4; x += 8) tries.push(x);
+    tries.forEach((x) => {
+      const crowd = others.reduce((n, o) => {
+        const q = sized(o.id), reach = half + q.w * nearness(q) / 2, dx = Math.abs(x - o.x), dy = Math.abs(y - o.y);
+        return n + Math.max(0, reach * (dy >= 36 ? 0.5 : 0.94) - dx);
+      }, 0);
+      const cost = Math.hypot(x - p[0], y - p[1]) + crowd * 100;
+      if (cost < least) { least = cost; best = [x, y]; }
+    });
+  }
+  return best;
+}
 
 // what an item id means: 's:daisy' seed, 'p:12' shelf pot, 'h:chain' hanging pot, 'c:red' can
 function describe(id) {
@@ -63,44 +88,59 @@ function describe(id) {
   return { name: 'The red watering can', price: CAN_INFO.red.price, src: CAN_IMAGES.red.up.src, w: 100, h: 78 };
 }
 
-// One thing you can pick up and drag (on a shelf or on the counter). at = feet position; k = screen px per picture px.
-function DragItem({ it, at, k, onDrop, onTap, z }) {
-  const [pos, setPos] = useState(null);
+// One thing you can pick up and drag (on a shelf or on the counter). at = feet position (a hanging pot: its hook);
+// k = screen px per picture px; from = where it was let go, so it settles from there instead of jumping.
+function DragItem({ it, at, k, onDrop, onTap, z, from }) {
+  const [pos, setPos] = useState(null);   // the middle of the thing while you hold it, so it stays under your finger
+  const [left, setLeft] = useState(from || null);
   const hop = useRef(new Animated.Value(0)).current;
+  const settle = useRef(new Animated.Value(from ? 0 : 1)).current;
   const jump = () => { hop.setValue(0); Animated.timing(hop, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); };
+  const glide = (p) => { setLeft(p); settle.setValue(0); Animated.timing(settle, { toValue: 1, duration: 190, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); };
+  useEffect(() => { if (from) glide(from); }, []);
   const start = React.useRef([0, 0]);
-  const live = React.useRef({ at, k, onDrop, onTap });
-  live.current = { at, k, onDrop, onTap };
+  const live = React.useRef({});
+  live.current = { at, k, onDrop, onTap, it };
+  const middle = (g) => [start.current[0] + g.dx / live.current.k, start.current[1] + g.dy / live.current.k];
+  // feet of a thing held by its middle
+  const feet = ([x, y]) => { const h = live.current.it.h; let f = y + h / 2; for (let i = 0; i < 4; i++) f = y + h * sizeAt(live.current.it, f) / 2; return [x, f]; };
   const pan = React.useRef(stagePan({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => { jump(); start.current = [live.current.at[0], live.current.at[1]]; },
-    onPanResponderMove: (_, g) => setPos([start.current[0] + g.dx / live.current.k, start.current[1] + g.dy / live.current.k]),
+    onPanResponderGrant: () => {
+      const { at: [x, y], it: i } = live.current;
+      jump(); settle.setValue(1); start.current = [x, i.hanging ? y + i.h / 2 : y - i.h * sizeAt(i, y) / 2];
+    },
+    onPanResponderMove: (_, g) => setPos(middle(g)),
     onPanResponderRelease: (_, g) => {
-      const moved = Math.abs(g.dx) + Math.abs(g.dy) > 6;
-      const p = [start.current[0] + g.dx / live.current.k, start.current[1] + g.dy / live.current.k];
+      const p = feet(middle(g));
       setPos(null);
-      if (moved) live.current.onDrop(p); else live.current.onTap();
+      if (Math.abs(g.dx) + Math.abs(g.dy) > 6) { glide(p); live.current.onDrop(p); } else live.current.onTap();
     },
     onPanResponderTerminate: () => setPos(null),
   })).current;
-  const [x, y] = pos ?? at;
-  const w = it.w * k, h = it.h * k;
+  const [x, y] = pos ? feet(pos) : at;
+  const s = it.hanging && !pos ? 1 : sizeAt(it, y);
+  const w = it.w * s * k, h = it.h * s * k;
+  const slide = !pos && left ? [
+    { translateX: settle.interpolate({ inputRange: [0, 1], outputRange: [(left[0] - x) * k, 0] }) },
+    { translateY: settle.interpolate({ inputRange: [0, 1], outputRange: [(left[1] - (it.hanging ? y + it.h : y)) * k, 0] }) },
+  ] : [];
   // a hanging pot hangs by its top, the rest stand on their feet
   const top = it.hanging && !pos ? y * k : y * k - h;
   return (
-    <View {...pan.panHandlers} style={{ position: 'absolute', left: x * k - w / 2, top, width: w, height: h, zIndex: pos ? 500 : z }}>
+    <Animated.View {...pan.panHandlers} style={{ position: 'absolute', left: x * k - w / 2, top, width: w, height: h, zIndex: pos ? 500 : z, transform: slide }}>
       {!pos && <Image source={SOFT_SHADOW} pointerEvents="none" resizeMode="stretch" style={{ position: 'absolute', left: w * (it.hanging ? 0.04 : -0.06), top: it.hanging ? h * 0.46 : h * 0.06, width: w * 1.2, height: it.hanging ? h * 0.56 : h * 1.02, opacity: it.hanging ? 0.6 : 1 }} />}
       <Animated.View pointerEvents="none" style={{
         width: w, height: h, transformOrigin: it.hanging ? 'top' : 'bottom',
         transform: it.hanging
           ? [{ rotate: hop.interpolate({ inputRange: [0, 0.25, 0.55, 0.8, 1], outputRange: ['0deg', '7deg', '-5deg', '2deg', '0deg'] }) }]
-          : [{ translateY: hop.interpolate({ inputRange: [0, 0.35, 0.7, 0.85, 1], outputRange: [0, -h * 0.12, 0, -h * 0.03, 0] }) }, { rotate: hop.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: ['0deg', '-4deg', '3deg', '0deg'] }) }, { scale: pos ? 1.12 : 1 }],
+          : [{ translateY: hop.interpolate({ inputRange: [0, 0.35, 0.7, 0.85, 1], outputRange: [0, -h * 0.12, 0, -h * 0.03, 0] }) }, { rotate: hop.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: ['0deg', '-4deg', '3deg', '0deg'] }) }, { scale: pos ? 1.05 : 1 }],
       }}>
         <Image source={it.src} style={{ width: w, height: h }} resizeMode="contain" />
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -110,10 +150,12 @@ export default function NurseryScreen({ navigation }) {
   const { state, dispatch } = useGame();
   const { coins, ownedPPots = [4], ownedHPots = ['macrame'], ownedCans = ['blue'], favourites = [] } = state.player;
 
-  const [notice, notify] = useNotice();
-  const [invOpen, setInvOpen] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const [basket, setBasket] = useState([]);                 // item ids in the cart
+  const [notice, notify] = useNotice(2600, Math.round(box.h * 0.3));   // above the counter, so it never hides what is on it
+  const [invOpen, setInvOpen] = useState(false);
+  const [placed, setPlaced] = useState([]);   // what stands on the counter: { id, key, x, y (feet), from }
+  const nextKey = useRef(0);
+  const basket = placed.map((b) => b.id);
   const [detail, setDetail] = useState(null);   // the item whose card is open
   const [receipt, setReceipt] = useState(null);   // the order summary shown after paying
   const bounce = useRef(new Animated.Value(0)).current;
@@ -141,14 +183,15 @@ export default function NurseryScreen({ navigation }) {
   // the painted pots stay where they are; you just cannot buy one you already own
   const owns = (id) => { const [kind, key] = id.split(':'); return kind === 'p' ? ownedPPots.includes(Number(key)) : kind === 'h' ? ownedHPots.includes(key) : kind === 'c' ? ownedCans.includes(key) : false; };
 
-  const addToCart = (id) => {
+  const addToCart = (id, p) => {
     const d = describe(id);
     if (basket.includes(id) && !id.startsWith('s:')) return;
     if (owns(id)) { notify({ icon: d.src, title: d.name, subtitle: 'You already have this one.' }); return; }
     const seeds = basket.filter((b) => b.startsWith('s:')).length + (id.startsWith('s:') ? 1 : 0);
     if (seeds > free) { notify({ icon: UI_IMAGES.inventorybtn, title: 'Bag is full', subtitle: 'Plant some seeds to make room.' }); return; }
     if (basket.length >= MAX_BASKET) { notify({ title: 'The counter is full', subtitle: 'Pay for these first.' }); return; }
-    setBasket((b) => [...b, id]);
+    const [x, y] = clothSpot(id, p, placed);
+    setPlaced((b) => [...b, { id, key: nextKey.current++, x, y, from: p }]);
     playSfx(SFX.add, 0.9);
   };
 
@@ -170,7 +213,7 @@ export default function NurseryScreen({ navigation }) {
     playSfx(SFX.register, 0.9); setTimeout(() => playSfx(SFX.coin, 0.7), 350);
     setReceipt({ lines, total, left: coins - total });
     setCartOpen(false);
-    setBasket([]);
+    setPlaced([]);
   };
 
   // a pot you own or have in your cart has left the shelf; seed bags are always restocked
@@ -183,12 +226,12 @@ export default function NurseryScreen({ navigation }) {
         <View style={scene}>
           <Image source={NURSERY_BG} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} resizeMode="stretch" />
           {onShelf.map(({ id, at, it }) => (
-            <DragItem key={id} it={it} at={at} k={k} z={6} onDrop={(p) => { if (p[1] > CLOTH.top) addToCart(id); }} onTap={() => setDetail(id)} />
+            <DragItem key={id} it={it} at={at} k={k} z={6} onDrop={(p) => { if (p[1] > CLOTH.top) addToCart(id, p); }} onTap={() => setDetail(id)} />
           ))}
 
           {showCan && (
             <DragItem it={describe('c:red')} at={CAN_SPOT} k={k} z={6}
-              onDrop={(p) => { if (p[1] > CLOTH.top) addToCart('c:red'); }} onTap={() => setDetail('c:red')} />
+              onDrop={(p) => { if (p[1] > CLOTH.top) addToCart('c:red', p); }} onTap={() => setDetail('c:red')} />
           )}
 
           {/* the register: its screen shows the total; tap it to check out */}
@@ -199,13 +242,14 @@ export default function NurseryScreen({ navigation }) {
           </View>
 
           {/* what you want stands on the counter cloth; drag a thing off the counter to put it back */}
-          {basket.map((id, i) => {
-            const d = describe(id), fit = Math.min(88 / d.w, 112 / d.h);
-            return (
-              <DragItem key={id + i} it={{ ...d, w: d.w * fit, h: d.h * fit }} at={spotOn(i)} k={k} z={20}
-                onDrop={(p) => { if (p[1] < CLOTH.top) { playSfx(SFX.pop, 0.8); setBasket((q) => q.filter((_, j) => j !== i)); } }} onTap={() => setDetail(id)} />
-            );
-          })}
+          {placed.map(({ id, key, x, y, from }) => (
+            <DragItem key={key} it={sized(id)} at={[x, y]} from={from} k={k} z={20 + Math.round((y - CLOTH.back) / 3)}
+              onDrop={(p) => {
+                if (p[1] < CLOTH.top) { playSfx(SFX.pop, 0.8); setPlaced((q) => q.filter((b) => b.key !== key)); return; }
+                const [nx, ny] = clothSpot(id, p, placed.filter((b) => b.key !== key));
+                setPlaced((q) => q.map((b) => (b.key === key ? { ...b, x: nx, y: ny } : b)));
+              }} onTap={() => setDetail(id)} />
+          ))}
           {basket.length > 0 && (
             <Animated.View style={{ position: 'absolute', left: (LCD.x - 90) * k, width: 180 * k, top: (REGISTER.y0 - 62) * k, alignItems: 'center', zIndex: 60, transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -5 * k] }) }] }}>
               <PlateBtn tone="btnGreen" label={`Pay ${total}`} w={Math.max(92, 170 * k)} h={Math.max(34, 56 * k)} onPress={() => setCartOpen(true)} />
@@ -272,7 +316,7 @@ export default function NurseryScreen({ navigation }) {
                     <Text style={styles.recName} numberOfLines={1}>{l.name}{l.qty > 1 ? ` x${l.qty}` : ''}</Text>
                     <Text style={styles.recPrice}>{l.price * l.qty}</Text>
                     {!paid && (
-                      <TouchableOpacity onPress={() => setBasket((b) => { const i = b.indexOf(l.id); return b.filter((_, j) => j !== i); })} style={styles.recX}><Text style={styles.recXTxt}>x</Text></TouchableOpacity>
+                      <TouchableOpacity onPress={() => setPlaced((b) => { const i = b.map((q) => q.id).lastIndexOf(l.id); return b.filter((_, j) => j !== i); })} style={styles.recX}><Text style={styles.recXTxt}>x</Text></TouchableOpacity>
                     )}
                   </View>
                 ))}
