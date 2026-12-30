@@ -304,7 +304,7 @@ function core(state, action) {
     }
 
     case 'SHIFT_NOTICE': {
-      return { ...state, notices: state.notices.slice(1) };
+      return { ...state, notices: action.id ? state.notices.filter((n) => n.id !== action.id) : state.notices.slice(1) };
     }
 
     case 'INIT_SLOTS': {

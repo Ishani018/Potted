@@ -103,7 +103,7 @@ export default function App() {
               <AdventureResult />
               <CatchUpSummary hidden={route === 'Main' || route === 'Loading'} />
               {/* Pet notices wait until the welcome-back card is closed */}
-              <NoticeToast hidden={route === 'Main' || route === 'Loading'} onVisit={() => navRef.isReady() && navRef.navigate('Foster')} />
+              <NoticeToast route={route} hidden={route === 'Main' || route === 'Loading'} onVisit={() => navRef.isReady() && navRef.navigate('Foster')} />
             </View>
             </View>
           </LayoutContext.Provider>

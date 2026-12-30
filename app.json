@@ -9,6 +9,15 @@
       "resizeMode": "contain",
       "backgroundColor": "#1a0f00"
     },
+    "ios": {
+      "bundleIdentifier": "com.ishani.potted",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon/adaptive.png",

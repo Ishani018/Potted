@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { stagePan } from '../engine/stage';
 import { PEST_IMAGES } from '../engine/pestImages';
 import { pestInfo } from '../constants/gameData';
@@ -43,6 +43,9 @@ export default function Pest({ type, size, cx, cy, onClear, armed = false, inter
   const idle = useRef(new Animated.Value(0)).current;     // 0..1 bobbing
   const prog = useRef(new Animated.Value(0)).current;     // 0..1 progress bar (+ hold lift)
 
+  // touched the wrong way: say how this one is cleared
+  const [tell, setTell] = useState(0);
+  useEffect(() => { if (!tell) return undefined; const t = setTimeout(() => setTell(0), 2800); return () => clearTimeout(t); }, [tell]);
   const onClearRef = useRef(onClear);
   onClearRef.current = onClear;
   const gate = useRef({ armed, interactive });
@@ -127,6 +130,7 @@ export default function Pest({ type, size, cx, cy, onClear, armed = false, inter
     onPanResponderRelease: (_, g) => {
       if (st.done) return;
       const moved = Math.hypot(g.dx, g.dy);
+      if ((action === 'rub' || action === 'drag' || action === 'hold') && moved < TAP_SLOP) setTell(Date.now());
       if (action === 'tap') {
         if (moved < TAP_SLOP) finish();
       } else if (action === 'rub') {
@@ -194,7 +198,9 @@ export default function Pest({ type, size, cx, cy, onClear, armed = false, inter
     >
       <Image source={PEST_IMAGES[type] ?? PEST_IMAGES.ladybug} style={{ width: w, height: h }} resizeMode="contain" draggable={false} />
 
-      {/* how far along you are (the how-to lives in the garden journal's care guide) */}
+      {tell > 0 && <View style={[styles.tell, { left: w / 2 - 95, bottom: h + 6 }]}><Text style={styles.tellTxt}>{info.verb}</Text></View>}
+
+      {/* how far along you are  */}
       {showBar && (
         <View style={[styles.hintWrap, { top: h + 1 }]}>
           <View style={[styles.bar, { width: w * 0.8 }]}>
@@ -208,6 +214,8 @@ export default function Pest({ type, size, cx, cy, onClear, armed = false, inter
 
 const styles = StyleSheet.create({
   root: { position: 'absolute', zIndex: 12 },
+  tell: { position: 'absolute', width: 190, backgroundColor: '#fff4dc', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, pointerEvents: 'none' },
+  tellTxt: { fontFamily: 'Nunito', fontSize: 13, lineHeight: 17, color: '#4a2a10', textAlign: 'center' },
   hintWrap: { position: 'absolute', left: -20, right: -20, alignItems: 'center', gap: 2, pointerEvents: 'none' },
   bar: { height: 4, backgroundColor: 'rgba(42,22,8,0.75)', borderRadius: 2, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: '#7ad05a' },

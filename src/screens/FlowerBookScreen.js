@@ -131,7 +131,7 @@ function ContentsPages({ found, bouquetsFound }) {
 function FitGrid({ items, cols, gap = 8, aspect = 0.94, render }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const rows = Math.max(1, Math.ceil(items.length / cols));
-  const tw = box.w ? Math.max(20, Math.min((box.w - gap * (cols - 1)) / cols, ((box.h - gap * (rows - 1)) / rows) / aspect)) : 0;
+  const tw = box.w ? Math.max(20, Math.floor(Math.min((box.w - gap * (cols - 1)) / cols, ((box.h - gap * (rows - 1)) / rows) / aspect) - 0.5)) : 0;    // whole numbers, so a row never spills over
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {tw > 0 && (

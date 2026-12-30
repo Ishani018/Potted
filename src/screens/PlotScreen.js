@@ -111,7 +111,7 @@ export default function PlotScreen({ navigation, route }) {
     const g = hand.current.ghost; hand.current.ghost = null; setGhost(null); if (!g) return;
     if (g.no) { playSfx(SFX.nope, 0.5); showToast(g.no); if (g.cant) setToolTo({ t: 'hand' }); return; }
     const { old, no, cant, price, ...it } = g; if (!old) it.id = now.toString(36) + Math.floor(Math.random() * 1e4);
-    dispatch({ type: 'PLOT_PUT', item: it, now: Date.now() }); playSfx(price ? SFX.coin : SFX.pop, 0.7); setFresh(it.id + Date.now());
+    dispatch({ type: 'PLOT_PUT', item: it, now: Date.now() }); playSfx(price ? SFX.coin : SFX.pop, 0.7); setFresh(`${it.id}@${Date.now()}`);
     const b = boxOf({ ...plot, items: [...plot.items.filter((q) => q.id !== it.id), it] }, it); if (b?.foot) dust([[b.cx, b.foot, b.rw]]);
     if (!old && !tool.kit && (p.store?.[g.key] ?? 0) < 2) { setToolTo({ t: 'hand' }); setPicked(it.id); }
   };
@@ -218,7 +218,7 @@ export default function PlotScreen({ navigation, route }) {
             <BlockLayer blocks={plot.blocks} roofs={plot.roofs} />
             <PillarLayer blocks={plot.blocks} />
             {plot.roofs.map((f) => <Roof key={f.id} f={f} />)}
-            {order.filter((q) => depthOf(q) > 5).map((q) => <PlotItem key={fresh?.startsWith(q.id) ? fresh : q.id} plot={plot} it={q} bounce={fresh?.startsWith(q.id)} />)}
+            {order.filter((q) => depthOf(q) > 5).map((q) => <PlotItem key={fresh?.startsWith(q.id + '@') ? fresh : q.id} plot={plot} it={q} bounce={fresh?.startsWith(q.id + '@')} />)}
             {people.pets.filter((o) => !o.q.deck).map(({ k, q }) => <View key={k} style={{ position: 'absolute', left: q.x - 27, top: q.y - 43, width: 54, height: 46 }}><PetSprite petKey={k} w={54} h={46} size={43} roam={14} /></View>)}
             {people.who.map(({ v, q, with: pal, left }) => (
               <View key={v.who} style={{ position: 'absolute', left: q.x - 29, top: q.y - 84, width: 58, alignItems: 'center', transform: [{ scaleX: pal && !!left !== looksLeft(v.who) ? -1 : 1 }] }}><CustomerSprite customerKey={v.who} height={87} /></View>

@@ -860,7 +860,7 @@ export const HERBALIST = {
   // customer any more).
   sprite: 'maemae',
   desc: 'Elderly woman with a grey bun, purple floral shawl, long plum skirt and a wicker basket of herbs.',
-  greetDaily: "Morning, dear! A fresh jar of balm for you, on the house.",
+  greetDaily: "Hello, dear! A fresh jar of balm for you, on the house.",
   greetNone: "Back already, dear? Bring me some herbs and I'll mix you something.",
   thanks: 'There you go, dear.',
 };

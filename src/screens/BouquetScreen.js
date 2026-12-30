@@ -195,7 +195,7 @@ export default function BouquetScreen({ navigation, route }) {
   useEffect(() => { if (step === 4 && bow != null) { const t = setTimeout(() => setStep(5), 700); return () => clearTimeout(t); } }, [step, bow]);
   useEffect(() => { if (packOrder && boxOut && full && boxLid === 'open') { const t = setTimeout(closeBox, 450); return () => clearTimeout(t); } }, [full, boxOut]);
   const giveOver = () => {
-    if (!result || step !== 5) return;
+    if (!result || !(made && step >= 4)) return;      // a bow is nice to have, not a must
     if (!flowersOk && !sure) { setSure(true); playSfx(SFX.nope, 0.6); return; }          // not what they asked for: ask once more
     const have = { ...harvested };
     if (!picks.every((k) => (have[k] = (have[k] ?? 0) - 1) >= 0)) { resetAll(); return; }   // the flowers are not there any more
@@ -220,7 +220,7 @@ export default function BouquetScreen({ navigation, route }) {
   useEffect(() => { SAVED[saveKey] = { taken, step, picks, paper: chosenPaper, tied, made, bow, ribbonKey, neat, boxOut }; });
 
   const hint = packOrder ? (!boxOut ? 'Tap the box to open it' : full ? null : `Put in ${packOrder.qty} ${flowerName(packOrder.flowerKey).toLowerCase()}`)
-    : ['Choose a paper', owned.length ? `Add ${BOUQUET_SIZE - picks.length} more ${BOUQUET_SIZE - picks.length === 1 ? 'flower' : 'flowers'}` : null, null, 'Pull a ribbon over the flowers', 'Drag a bow onto the ribbon', 'All done!'][step];
+    : ['Choose a paper', owned.length ? `Add ${BOUQUET_SIZE - picks.length} more ${BOUQUET_SIZE - picks.length === 1 ? 'flower' : 'flowers'}` : null, null, 'Pull a ribbon over the flowers', 'Add a bow, or leave it plain', 'All done!'][step];
   const foundCount = BOUQUET_RECIPES.filter((r) => found[r.id]).length;
   const pw = fx(PAPER_BOX.w), ph = fy(PAPER_BOX.h), pLeft = fx(CX) - pw / 2, pTop = fy(PAPER_BOX.top);
   // the wrapped bouquet sits in the middle of that same box
@@ -346,8 +346,8 @@ export default function BouquetScreen({ navigation, route }) {
 
           {/* what to do next, in one line above the mat; once it is finished, a button hands it over and says what you will be paid */}
           {hint && <View pointerEvents="none" style={{ position: 'absolute', left: fx(517), width: fx(442), top: fy(step === 0 || (packOrder && !boxOut) ? 470 : 186), alignItems: 'center', zIndex: 2 }}><Text style={{ fontFamily: HEAD, fontSize: fs(25, 13), color: step === 0 || (packOrder && !boxOut) ? '#a07c54' : '#4a2a10', textAlign: 'center' }}>{hint}</Text></View>}
-          {!packOrder && step === 5 && (
-            <View style={{ position: 'absolute', left: fx(1000), top: fy(606), zIndex: 45 }}>
+          {!packOrder && made && step >= 4 && (
+            <View style={{ position: 'absolute', left: fx(1036), top: fy(606), zIndex: 45 }}>
               {order && !flowersOk && <View style={{ position: 'absolute', right: 0, bottom: 46, backgroundColor: '#fdf0d6', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5, width: 190 }}><Text style={{ fontFamily: HEAD, fontSize: 14, color: '#8a3a20', textAlign: 'center' }}>{sure ? 'They will be cross. Sure?' : `Not what ${customerName.replace(/^(Gardener|Grandpa) /, '')} asked for`}</Text></View>}
               <PaintedButton tone={flowersOk ? 'green' : 'cream'} h={40} fontSize={15} label={order && !flowersOk ? (sure ? `Yes, for ${payout}` : `Give it anyway`) : order ? `Give to ${customerName.replace(/^(Gardener|Grandpa) /, '')} for ${payout}` : `Sell it for ${payout}`} onPress={giveOver} />
             </View>
@@ -360,7 +360,7 @@ export default function BouquetScreen({ navigation, route }) {
             )}
           </View>
           {/* the bin: tap it to throw the bouquet away and start again */}
-          {!packOrder && step > 0 && !(made && step >= 4) && <TrashBin onPress={resetAll} w={fx(70)} style={{ position: 'absolute', left: fx(1195), top: fy(656), zIndex: 30 }} />}
+          {!packOrder && step > 0 && step < 5 && <TrashBin onPress={resetAll} w={fx(70)} style={{ position: 'absolute', left: fx(1262), top: fy(664), zIndex: 30 }} />}
         </>
       )}
 

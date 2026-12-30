@@ -11,14 +11,17 @@ import { useGame } from '../context/GameContext';
 // time at the top of the screen, on whichever screen you're on.
 const SHOW_MS = 2800;
 
-export default function NoticeToast({ hidden, onVisit }) {
+const CALM = ['Map', 'Home'];           // a card with buttons waits until you are here, so it never sits on top of a customer or a job
+
+export default function NoticeToast({ hidden, route, onVisit }) {
   const { state, dispatch } = useGame();
-  const notice = state.notices?.[0];
+  const calm = CALM.includes(route);
+  const notice = (state.notices ?? []).find((n) => !n.kind || calm);
   hidden = hidden || !!state.awaySummary; // wait for the welcome-back card
 
   useEffect(() => {
     if (!notice || hidden || notice.kind === 'back') return;   // a returned pet's box waits for you; a stray stays at the Foster Center anyway
-    const t = setTimeout(() => dispatch({ type: 'SHIFT_NOTICE' }), notice.kind ? 9000 : SHOW_MS);
+    const t = setTimeout(() => dispatch({ type: 'SHIFT_NOTICE', id: notice.id }), notice.kind ? 9000 : SHOW_MS);
     return () => clearTimeout(t);
   }, [notice?.id, hidden]);
 
@@ -32,8 +35,8 @@ export default function NoticeToast({ hidden, onVisit }) {
             <Text style={styles.strayTitle}>{notice.title}</Text>
             <Text style={styles.strayText}>{notice.text}</Text>
           </View>
-          <PaintedButton label={pet ? 'Open box' : 'Go see'} tone="green" h={32} fontSize={13} onPress={() => { dispatch({ type: 'SHIFT_NOTICE' }); if (pet) dispatch({ type: 'COLLECT_ADVENTURE', petKey: notice.petKey, now: Date.now(), seed: Math.random() }); else if (onVisit) onVisit(); }} />
-          <PaintedButton label="Later" tone="cream" h={32} fontSize={13} onPress={() => dispatch({ type: 'SHIFT_NOTICE' })} />
+          <PaintedButton label={pet ? 'Open box' : 'Go see'} tone="green" h={32} fontSize={13} onPress={() => { dispatch({ type: 'SHIFT_NOTICE', id: notice.id }); if (pet) dispatch({ type: 'COLLECT_ADVENTURE', petKey: notice.petKey, now: Date.now(), seed: Math.random() }); else if (onVisit) onVisit(); }} />
+          <PaintedButton label="Later" tone="cream" h={32} fontSize={13} onPress={() => dispatch({ type: 'SHIFT_NOTICE', id: notice.id })} />
         </View>
       </View>
     );

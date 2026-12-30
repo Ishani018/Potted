@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import PaintedButton from '../components/PaintedButton';
 import { Text, Image, ScrollView, Animated, Easing, StyleSheet, Platform } from 'react-native';
 import { View, TouchableOpacity } from '../components/Frame';
+import { useBack } from '../engine/back';
 import { stagePan } from '../engine/stage';
 import { useGame } from '../context/GameContext';
 import { playSfx } from '../engine/audio';
@@ -125,6 +126,8 @@ export default function NurseryScreen({ navigation }) {
     return () => loop.stop();
   }, [bounce]);
   const [cartOpen, setCartOpen] = useState(false);  // the cart (same card, with a Pay button)
+  useBack(!!detail, () => setDetail(null));
+  useBack(cartOpen || !!receipt, () => { setCartOpen(false); setReceipt(null); });
   const sw = box.w;
   // the picture covers the screen at one scale and rests on its bottom edge, so the counter and register always show;
   // everything painted in it is laid over it in the same frame
@@ -281,7 +284,7 @@ export default function NurseryScreen({ navigation }) {
                 <Text style={styles.panelHint}>Tap anywhere to close.</Text>
               ) : (
                 <View style={styles.cartBtns}>
-                  <PlateBtn label="Keep shopping" onPress={close} w={160} h={42} />
+                  <PlateBtn tone="cream" label="Keep shopping" onPress={close} w={160} h={42} />
                   <PlateBtn tone={lines.length ? 'btnGreen' : 'btnCream'} label={coins < sum ? `${sum - coins} more to go` : `Pay ${sum}`} disabled={!lines.length || coins < sum} onPress={checkout} w={140} h={42} color={lines.length ? '#4a2a10' : '#8a7a60'} />
                 </View>
               )}

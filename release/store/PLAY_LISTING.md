@@ -4,32 +4,35 @@
 Potted: Cozy Plant Shop
 
 ## Short description (max 80)
-Grow flowers, arrange bouquets, adopt pets and decorate a home in a cozy town.
+Grow flowers, tie bouquets, adopt pets and build a cozy home in a little town.
 
 ## Full description (max 4000)
-Welcome to Potted, a cozy plant shop game in a small town under a castle.
+Welcome to Potted, a cozy plant shop game in a little town under a castle.
 
-Fill your greenhouse, balcony and sunroom with flowers. Plant seeds, water them, and watch each one grow from a sprout to full bloom. Then take your flowers into town.
+Fill your greenhouse, balcony and sunroom with flowers. Plant a seed, water it, and watch it grow from a sprout to full bloom. Then take your flowers into town.
 
 GROW
 • 12 garden plants, from daisies and roses to hanging jasmine and petunias
-• Rare flowers to discover
+• 8 rare plants to discover
 • Painted pots, hanging baskets and watering cans to collect
-• Keep an eye out for aphids and snails, and call on Granny Mae for a remedy
+• Shoo away aphids and snails, and ask Granny Mae for a remedy
 
 RUN YOUR FLOWER SHOP
-• Meet the townsfolk and hear what they would like
-• Choose flowers, paper and ribbon to make each bouquet by hand
-• Learn bouquet recipes and fill in your flower book
+• Meet the neighbours and hear what they would like
+• Choose the flowers, the paper and the ribbon, and tie each bouquet by hand
+• Learn 9 bouquet recipes and fill in your flower journal
 • Sell spare flowers at the market, where prices change every day
 
 LOOK AFTER PETS
 • Adopt cats and dogs, and give strays from the foster room a home
-• Let them nap at home or wander in your gardens
+• Stroke them, feed them, and scrub muddy paws
+• They nap at home and visit your gardens
 
-MAKE A HOME
-• Buy flats in town and walk from room to room
-• Decorate with furniture in four colours, and turn every piece to face the way you like
+BUILD A HOME
+• Build your own house square by square: walls, floors, ladders, balconies and a roof
+• Buy flats in town, each with its own garden
+• Choose wallpaper, and furniture in four colours
+• Invite a neighbour to move in
 
 PLAY YOUR WAY
 • Your plants keep growing while you are away
@@ -40,8 +43,17 @@ PLAY YOUR WAY
 ## Category
 Game > Simulation
 
+## Privacy policy
+https://ishani018.github.io/Potted/privacy.html
+
 ## Contact
 Use the same email as your FinLit listing.
 
 ## What's new (1.0.0)
 The first release of Potted. Happy growing!
+
+## Pictures
+- Feature graphic: `feature_graphic_1024x500.png`
+- Phone: `screenshots/android_phone` (1920 x 1080)
+- 7 and 10 inch tablet: `screenshots/android_tablet` (2560 x 1440)
+- Icon: `../../assets/icon/icon.png` (Play asks for 512 x 512: `icon_512.png`)

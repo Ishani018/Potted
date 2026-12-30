@@ -34,7 +34,7 @@ export default function TradingScreen({ navigation }) {
   const [invOpen, setInvOpen] = useState(false);
   const [activeKey, setActiveKey] = useState(null);
   const [qty, setQty] = useState(1);
-  const [notice, notify] = useNotice(1700);
+  const [notice, notify] = useNotice(1700, 62);
   const [box, setBox] = useState({ w: 0, h: 0 });
 
   useBack(invOpen, () => setInvOpen(false));
@@ -114,7 +114,7 @@ export default function TradingScreen({ navigation }) {
                   <Text style={styles.total}>{total}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <PlateBtn label="Cancel" onPress={() => setActiveKey(null)} w={92} h={38} />
+                  <PlateBtn tone="cream" label="Cancel" onPress={() => setActiveKey(null)} w={92} h={38} />
                   <PlateBtn tone="btnGreen" label={`Sell ${qty}`} onPress={sell} w={112} h={38} color="#4a2a10" />
                 </View>
               </View>

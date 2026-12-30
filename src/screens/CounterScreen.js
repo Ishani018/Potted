@@ -349,6 +349,8 @@ export default function CounterScreen({ navigation, route }) {
                     </View>
                     {order.type === 'flowers' ? (
                       <TkRow fx={fx} source={art} label={flowerName(order.flowerKey)} right={`${Math.min(have, order.qty)} / ${order.qty}`} bad={have < order.qty} />
+                    ) : null}
+                    {order.type === 'flowers' ? (have < order.qty && <Text style={styles.tkMore}>{canGive ? 'You can grow what they asked for, or give them something else for less.' : 'Grow some more in your garden, then come back.'}</Text>
                     ) : (
                       <>
                         <TkRow fx={fx} source={art} cluster={order.combo} label={order.combo ? tidy(order.combo) : flowerName(order.flowerKey)} right={order.combo ? `${gotOf(order.combo, state.player.harvestedFlowers)} / ${order.combo.length}` : undefined} bad={!!order.combo && gotOf(order.combo, state.player.harvestedFlowers) < order.combo.length} />
@@ -361,7 +363,7 @@ export default function CounterScreen({ navigation, route }) {
                 <View style={styles.tkFoot}>
                   <PaintedButton label="Later" tone="cream" onPress={askLater} h={fx(62)} fontSize={Math.max(13, fx(21))} style={{ width: Math.max(74, fx(140)) }} />
                   <PlateBtn
-                    label={order.type === 'flowers' ? (have >= order.qty ? 'Pack the flowers' : canGive ? 'Pack other flowers' : 'Not enough yet') : 'To the table'}
+                    label={order.type === 'flowers' ? (have >= order.qty ? 'Pack the flowers' : canGive ? 'Pack others' : 'Not enough yet') : 'To the table'}
                     w={Math.max(138, fx(262))} h={fx(62)} fs={Math.max(13, fx(21))} disabled={order.type === 'flowers' && !canGive}
                     onPress={() => takeDown(order.type === 'flowers')}
                   />
@@ -374,7 +376,7 @@ export default function CounterScreen({ navigation, route }) {
       )}
 
       {/* the counter: the open box to put flowers in, or the bouquet you just made, set on the empty place */}
-      {sw > 0 && cur && mode === 'pack' && (phase === 'ask' || phase === 'happy') && (
+      {sw > 0 && cur && mode === 'pack' && (phase === 'ask' || placing) && (
         <>
           {placing ? (
             <Animated.Image source={placing.pic} resizeMode="contain" style={{
@@ -463,6 +465,7 @@ const styles = StyleSheet.create({
   tkSay: { paddingHorizontal: 2, paddingBottom: 6, marginBottom: 5, borderBottomWidth: 2, borderBottomColor: '#e2d2b4' },
   tkHead: { fontFamily: 'Nunito', fontSize: 10.5, color: '#7a5030', marginBottom: 2 },
   tkHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 1 },
+  tkMore: { fontFamily: 'Nunito', fontSize: 13, lineHeight: 18, color: '#7a5030', marginTop: 8 },
   tkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingVertical: 2, borderBottomWidth: 1, borderBottomColor: '#e2d2b4' },
   tkIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   tkLabel: { flex: 1, fontFamily: HEAD, fontSize: 14, color: '#4a2a10' },

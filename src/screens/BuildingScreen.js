@@ -1,5 +1,6 @@
 import PaintedButton from '../components/PaintedButton';
 import React, { useState, useRef, useEffect } from 'react';
+import { useBack } from '../engine/back';
 import { Text, Image, ScrollView, Animated, Easing, StyleSheet, Platform } from 'react-native';
 import { View, TouchableOpacity } from '../components/Frame';
 import { useGame } from '../context/GameContext';
@@ -35,6 +36,7 @@ export default function BuildingScreen({ navigation }) {
   const { state, dispatch } = useGame();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [asking, setAsking] = useState(null);
+  useBack(!!asking, () => setAsking(null));
   const [nudge, setNudge] = useState({});
   const [sheet, setSheet] = useState({ w: 0, h: 0 });
   const [invOpen, setInvOpen] = useState(false);
