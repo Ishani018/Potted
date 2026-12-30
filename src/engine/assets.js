@@ -283,6 +283,12 @@ export const TRADE_IMAGES = {
 export const NURSERY_BG = require('../../assets/shop/nursery_bg.webp');   // the empty nursery; everything for sale stands on it as its own object
 export const GROUND_SHADOW = require('../../assets/ui/ground_shadow.webp');
 export const SOFT_SHADOW = require('../../assets/shop/soft_shadow.webp');
+// The daisy box: open with tissue paper, flaps folding in, shut. front = how wide its front panel is, so the three line up.
+export const DAISY_BOX = {
+  open: { src: require('../../assets/shop/box_open.webp'), w: 460, h: 326, front: 294 },
+  closing: { src: require('../../assets/shop/box_closing.webp'), w: 365, h: 260, front: 322 },
+  closed: { src: require('../../assets/shop/box_closed.webp'), w: 383, h: 235, front: 353 },
+};
 
 // ─── Inventory grid background (7 cols × 5 rows, 1226×912) ────────────────────
 
