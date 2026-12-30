@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PaintedButton from '../components/PaintedButton';
 import { bouquetWorth } from '../engine/pace';
+import { count } from '../engine/words';
 import { Text, Image, Animated, Easing, Platform, StyleSheet } from 'react-native';
 import { View, TouchableOpacity } from '../components/Frame';
 import { stagePan, stageLocal } from '../engine/stage';
@@ -219,8 +220,8 @@ export default function BouquetScreen({ navigation, route }) {
 
   useEffect(() => { SAVED[saveKey] = { taken, step, picks, paper: chosenPaper, tied, made, bow, ribbonKey, neat, boxOut }; });
 
-  const hint = packOrder ? (!boxOut ? 'Tap the box to open it' : full ? null : `Put in ${packOrder.qty} ${flowerName(packOrder.flowerKey).toLowerCase()}`)
-    : ['Choose a paper', owned.length ? `Add ${BOUQUET_SIZE - picks.length} more ${BOUQUET_SIZE - picks.length === 1 ? 'flower' : 'flowers'}` : null, null, 'Pull a ribbon over the flowers', 'Add a bow, or leave it plain', 'All done!'][step];
+  const hint = packOrder ? (!boxOut ? 'Tap the box to open it' : full ? null : `Put in ${count(packOrder.qty, flowerName(packOrder.flowerKey)).toLowerCase()}`)
+    : ['Choose a paper', owned.length && picks.length < BOUQUET_SIZE ? `Add ${BOUQUET_SIZE - picks.length} more ${BOUQUET_SIZE - picks.length === 1 ? 'flower' : 'flowers'}` : null, null, 'Pull a ribbon over the flowers', 'Add a bow, or leave it plain', 'All done!'][step];
   const foundCount = BOUQUET_RECIPES.filter((r) => found[r.id]).length;
   const pw = fx(PAPER_BOX.w), ph = fy(PAPER_BOX.h), pLeft = fx(CX) - pw / 2, pTop = fy(PAPER_BOX.top);
   // the wrapped bouquet sits in the middle of that same box

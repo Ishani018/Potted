@@ -140,7 +140,7 @@
     "clip": "flat",
     "from": 0.6,
     "to": 48.42,
-    "title": "Make it cozy",
+    "title": "Make it cosy",
     "look": [
      560,
      660,
@@ -256,8 +256,8 @@
    "song": 24.42,
    "scenes": [
     {
-     "clip": "petshop",
-     "from": 0.4,
+     "clip": "petshop2",
+     "from": 0.2,
      "to": 4.5,
      "title": "Who would you take home?",
      "look": [
@@ -285,7 +285,7 @@
      ]
     },
     {
-     "clip": "home",
+     "clip": "home2",
      "from": 0.8,
      "to": 15.0,
      "title": "Then everyone piles in",
@@ -310,10 +310,24 @@
    "song": 30.42,
    "scenes": [
     {
+     "clip": "house",
+     "from": 3,
+     "to": 1.5,
+     "title": "Want this house?",
+     "look": [
+      880,
+      540,
+      1,
+      880,
+      560,
+      1.06
+     ]
+    },
+    {
      "clip": "build",
      "from": 0.0,
-     "to": 10.5,
-     "title": "From an empty field...",
+     "to": 12.0,
+     "title": "Start with an empty field",
      "look": [
       880,
       540,
@@ -327,7 +341,7 @@
      "clip": "house",
      "from": 0.6,
      "to": 15.0,
-     "title": "to a home with neighbours",
+     "title": "and the neighbours move in",
      "look": [
       900,
       560,
@@ -349,7 +363,7 @@
    "song": 6.42,
    "scenes": [
     {
-     "clip": "flat",
+     "clip": "flat2",
      "from": 0.4,
      "to": 5.25,
      "title": "Which room is yours?",
@@ -363,7 +377,7 @@
      ]
     },
     {
-     "clip": "home",
+     "clip": "home2",
      "from": 0.2,
      "to": 9.0,
      "title": "Sofa first. Chores later.",
@@ -433,7 +447,7 @@
      "clip": "market",
      "from": 0.4,
      "to": 12.0,
-     "title": "Sell flowers at the market",
+     "title": "Stop by the market",
      "look": [
       960,
       540,
@@ -668,9 +682,9 @@
     "title": "Stock up on snacks"
    },
    {
-    "to": 109.02,
+    "to": 108.02,
     "clip": "care",
-    "from": 0,
+    "from": 1.0,
     "look": [
      700,
      620,
@@ -680,12 +694,12 @@
      1.3
     ],
     "hold": 2.6,
-    "title": "Somebody rolled in the mud",
-    "tx": 0.72,
-    "ty": 0.1
+    "title": "Scrub muddy paws",
+    "tx": 0.76,
+    "ty": 0.16
    },
    {
-    "to": 116.42,
+    "to": 115.42,
     "clip": "journal",
     "from": 0,
     "look": [
@@ -700,7 +714,7 @@
     "title": "Write it all down"
    },
    {
-    "to": 121.62,
+    "to": 120.62,
     "clip": "lobby",
     "from": 0,
     "look": [
@@ -715,7 +729,7 @@
     "title": "Up to the flats"
    },
    {
-    "to": 126.32,
+    "to": 125.32,
     "clip": "flats",
     "from": 0,
     "look": [
@@ -729,7 +743,7 @@
     "hold": 2.6
    },
    {
-    "to": 132.02,
+    "to": 131.02,
     "clip": "flat",
     "from": 0,
     "look": [
@@ -743,7 +757,7 @@
     "hold": 2.6
    },
    {
-    "to": 142.42,
+    "to": 141.42,
     "clip": "build",
     "from": 0,
     "look": [
@@ -758,7 +772,7 @@
     "title": "Build a house of your own"
    },
    {
-    "to": 153.62,
+    "to": 152.62,
     "clip": "hands",
     "from": 0,
     "look": [
@@ -771,11 +785,11 @@
     ],
     "hold": 2.6,
     "title": "Move the sofa in",
-    "tx": 0.5,
-    "ty": 0.16
+    "tx": 0.21,
+    "ty": 0.17
    },
    {
-    "to": 159.32,
+    "to": 158.32,
     "clip": "house",
     "from": 0,
     "look": [
@@ -790,7 +804,7 @@
     "title": "The neighbours move in"
    },
    {
-    "to": 164.02,
+    "to": 163.02,
     "clip": "sunroom",
     "from": 0,
     "look": [
@@ -805,7 +819,7 @@
     "title": "One more look at the plants"
    },
    {
-    "to": 169.22,
+    "to": 168.22,
     "clip": "town",
     "from": 0,
     "look": [
@@ -820,7 +834,7 @@
     "title": "Good night, town"
    },
    {
-    "to": 176.22,
+    "to": 175.22,
     "end": "wide",
     "at": 1.0,
     "title": "Coming soon"

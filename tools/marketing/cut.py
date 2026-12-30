@@ -52,7 +52,7 @@ def body(c, T):       # the moving picture of one scene, at film time T
     if tall: return im
     if c.get('title') and 'ty' not in c: e = sm(t / .4) * (1 - sm((t - c['title_end']) / .4)); im[-360:] *= 1 - (g * e)[:, None, None]
     return im
-for c in SC: at = c.get('at', .25); c['at'] = at; c['title_end'] = min(c['to'] - c['t0'] - .15, at + c.get('hold', 9))
+for c in SC: at = c.get('at', -1 if tall and c is SC[0] else .25); c['at'] = at; c['title_end'] = min(c['to'] - c['t0'] - .15, max(at, 0) + c.get('hold', 9))
 X = .27; N = int(round(SC[-1]['to'] * FPS)); song = F.get('song', 0); dur = N / FPS
 loop = ['-stream_loop', '4'] if dur + song > 54 else []; fin = f'afade=t=in:d=0.15,afade=t=out:st={dur - 2.0}:d=2.0' if (tall or what == 'long') else 'anull'
 ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', *loop, '-ss', str(song), '-i', SONG, '-t', str(dur), '-map', '0:v', '-map', '1:a', '-af', fin + ',loudnorm=I=-14:TP=-1.2:LRA=9', '-ar', '48000', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '256k', out], stdin=subprocess.PIPE)

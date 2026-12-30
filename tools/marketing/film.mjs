@@ -27,7 +27,7 @@ const settle = (p, ms) => p.clock.runFor(ms);
 export const CLIPS = {
   street: async (p, c) => { await go(p, 'Main', undefined, 0); await settle(p, 2600); await tidy(p, ['Play']); await c.secs(4.5); await c.tap(...await c.word('Play'), .5); await c.secs(1.2); },
   grow: async (p, c) => { await stages(p, "(k,v)=>v&&v.room===1&&v.flowerKey?{...v,stage:1}:v"); await go(p, 'Garden', { room: 1 }, 0); await settle(p, 2500); await tidy(p, ['Go inside']); await c.secs(.8); for (let n = 0; n < 9; n++) { await stages(p, `(k,v)=>v&&k==='r1_p${[5, 1, 9, 3, 7, 2, 8, 4, 6][n]}'?{...v,stage:2}:v`); await c.frame(6); } await c.frame(8); for (let n = 0; n < 9; n++) { await stages(p, `(k,v)=>v&&k==='r1_p${[3, 6, 1, 9, 5, 7, 2, 4, 8][n]}'?{...v,stage:['goldenrose','moonbell'].includes(v.flowerKey)?2:3}:v`); await c.frame(6); } await c.secs(2.2); },
-  water: async (p, c) => { await stages(p, "(k,v)=>v&&k==='r1_p3'?{...v,stage:2,lastWatered:Date.now()-9e7,plantedAt:Date.now()-9e7}:v"); await go(p, 'Garden', { room: 1 }, 0); await settle(p, 2500); await tidy(p, ['Go inside']); const can = await c.box('Watering can').catch(() => c.box(/can/i, false)); await c.secs(.4); await c.to(...can, .5); await c.press(); await c.to(W * .5, H * .36, .8); await c.secs(2.6); await c.lift(); await c.secs(1.6); },
+  water: async (p, c) => { await stages(p, "(k,v)=>v&&k==='r1_p3'?{...v,stage:2,lastWatered:Date.now()-9e7,plantedAt:Date.now()-9e7}:v"); await go(p, 'Garden', { room: 1 }, 0); await settle(p, 2500); await tidy(p, ['Go inside']); const can = await c.box('Watering can').catch(() => c.box(/can/i, false)); await c.secs(.4); await c.to(...can, .5); await c.press(); await c.to(W * .545, H * .30, .8); await c.secs(2.6); await c.lift(); await c.secs(1.6); },
   balcony: async (p, c) => { await go(p, 'Garden', { room: 2 }, 0); await settle(p, 2500); await tidy(p, ['Go inside']); await c.secs(5); },
   sunroom: async (p, c) => { await go(p, 'Garden', { room: 3 }, 0); await settle(p, 2500); await tidy(p, ['Go inside']); await c.secs(5); },
   florist: async (p, c) => { await go(p, 'Counter', undefined, 0); await tidy(p, ['Bouquets']); await c.secs(6); },
@@ -37,6 +37,11 @@ export const CLIPS = {
   town: async (p, c) => { await go(p, 'Map', undefined, 0); await settle(p, 2200); await tidy(p, ['Home', 'Lobby']); await c.secs(1); await c.to(W * .72, H * .5, .3); await c.press(); await c.to(W * .2, H * .42, 2.6); await c.lift(); c.show(false); await c.secs(1.5); },
   home: async (p, c) => { await go(p, 'Home', undefined, 0); await settle(p, 2200); await tidy(p, ['My plot', 'Decorate']); await c.secs(5); },
   flat: async (p, c) => { await go(p, 'Flat', { flat: 3 }, 0); await settle(p, 3500); await tidy(p, ['Build', 'Clara']); await c.secs(6); },
+  // the same rooms with their door signs hidden, for upright pictures that crop the sides
+  home2: async (p, c) => { await go(p, 'Home', undefined, 0); await settle(p, 2200); await tidy(p, ['My plot', 'Decorate', 'Greenhouse', 'Sunroom', 'Balcony', 'Town']); await c.secs(5); },
+  petshop2: async (p, c) => { await go(p, 'PetShop', undefined, 0); await settle(p, 2000); await tidy(p, ['Foster room', 'Pet food']); await c.secs(5); },
+  flat2: async (p, c) => { await go(p, 'Flat', { flat: 3 }, 0); await settle(p, 3500); await tidy(p, ['Build', 'Clara', 'Landing', 'Greenhouse']); await c.secs(6); },
+  town2: async (p, c) => { await go(p, 'Map', undefined, 0); await settle(p, 2200); await tidy(p, ['Home', 'HOME', 'Lobby', 'LOBBY', 'Café', 'CAFÉ', 'Apartments', 'APARTMENTS']); await c.secs(2); },
   house: async (p, c) => { await patch(p, { plot: HOUSE(), ownedPets: ['milk', 'aki'] }); await go(p, 'Plot', undefined, 0); await settle(p, 6000); await tidy(p, ['Build'], 't'); await c.secs(6); },
   build: async (p, c) => {
     const F = HOUSE(), B = Object.entries(F.blocks), order = (k) => { const [x, y] = k.split(',').map(Number); return (17 - y) * 100 + x; }; B.sort((a, b) => order(a[0]) - order(b[0])); const Wl = Object.entries(F.walls).sort((a, b) => order(a[0]) - order(b[0]));
