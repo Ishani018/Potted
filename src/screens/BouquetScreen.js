@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Image, TouchableOpacity, Animated, Easing, PanResponder, Platform, StyleSheet } from 'react-native';
+import PaintedButton from '../components/PaintedButton';
+import { bouquetWorth } from '../engine/pace';
+import { Text, Image, Animated, Easing, Platform, StyleSheet } from 'react-native';
+import { View, TouchableOpacity } from '../components/Frame';
+import { stagePan, stageLocal } from '../engine/stage';
 import { useGame } from '../context/GameContext';
 import { SET_UI, BOUQUET_BG, TRADE_IMAGES, UI_IMAGES, MAKE_IMAGES, BOW_IMAGES, ORDER_ART, BOX_IMAGES, BOOK_STAMP, CUSTOMER_IMAGES, CUSTOMER_POSES } from '../engine/assets';
 import {
@@ -8,12 +12,16 @@ import {
 } from '../constants/gameData';
 import { globalPetEffects } from '../engine/petEffects';
 import ScreenHud from '../components/ScreenHud';
-import { bouquetPic } from '../engine/bouquetPics';
+import Paper from '../components/Paper';
+import BouquetArt from '../components/BouquetArt';
+import { BUCKETS, RACK, TRAY as TRAY_ART } from '../engine/benchArt';
 import { openOrders, bouquetFillsOrder, flowerName, comboText, customerLine } from '../engine/customers';
 import { PixelText, PixelButton } from '../components/Pixel';
 import { useNotice } from '../components/PurchaseNotice';
+import { playSfx } from '../engine/audio';
+import { SFX } from '../engine/assets';
 
-// Bouquet workspace: a top-down table (workspace_zoom.png, 1536×1024) where you make the
+// Bouquet workspace: a top-down table (benchArt.js: the empty table and its loose things) where you make the
 // bouquet by hand, one step at a time (relaxed, no timer):
 //   0 PAPER    tap a sheet; it lies down on the work mat
 //   1 FLOWERS  drag three flowers out of their bins onto the paper (or tap them)
@@ -46,8 +54,8 @@ function SheetLayers({ paper, w, h, shadow = false }) {
 }
 // The six spools on the ribbon tray (base units); each pulls its own ribbon. The twine isn't one.
 const SPOOLS = [
-  { x: 1062, y: 128, key: 'ribbonRed' }, { x: 1148, y: 128, key: 'ribbonPink' }, { x: 1226, y: 128, key: 'ribbonCream' },
-  { x: 1070, y: 222, key: 'ribbonPinkFloral' }, { x: 1148, y: 222, key: 'ribbonCreamFloral' }, { x: 1230, y: 222, key: 'ribbonGreen' },
+  { x: 1077, y: 151, key: 'ribbonRed' }, { x: 1163, y: 151, key: 'ribbonPink' }, { x: 1249, y: 151, key: 'ribbonCream' },
+  { x: 1077, y: 239, key: 'ribbonPinkFloral' }, { x: 1163, y: 239, key: 'ribbonCreamFloral' }, { x: 1249, y: 239, key: 'ribbonGreen' },
 ];
 const PAPER_ASPECT = 700 / 617;
 const RIBBON_ASPECT = 11.2;                          // the ribbon pictures are 1000×~89
@@ -63,23 +71,19 @@ const WRAP_ASPECT = 630 / 600;                                       // height /
 const WRAP_W = 330;
 const WAIST = 0.79;                                                  // where the twine sits, as a fraction of the wrapper's height
 const FOLD_DEG = 20;                                                // tilt of the diagonal fold lines
-const TRAY = { cx: 1181, cy: 477, w: 330, h: 215 };  // the hand-over tray, bottom right
+const TRAY = { cx: 1181, cy: 478, w: 300, h: 194 };  // the hand-over tray, bottom right
 // The nine bins down the left (basket, bucket, basket ...), centres in base space; each has a name plate under it
 const BINS = [
-  { x: 111, y: 155 }, { x: 267, y: 155 }, { x: 421, y: 151 },
-  { x: 99, y: 318 }, { x: 263, y: 322 }, { x: 412, y: 322 },
-  { x: 107, y: 481 }, { x: 263, y: 481 }, { x: 420, y: 481 },
+  { x: 98, y: 128 }, { x: 252, y: 128 }, { x: 406, y: 128 },
+  { x: 98, y: 296 }, { x: 252, y: 296 }, { x: 406, y: 296 },
+  { x: 98, y: 464 }, { x: 252, y: 464 }, { x: 406, y: 464 },
 ];
 const BIN_D = 160;
-// centre of each bin's painted name tag, in base space (same order as BINS)
-const PLATES = [
-  { x: 111, y: 220 }, { x: 267, y: 220 }, { x: 421, y: 220 }, { x: 103, y: 385 }, { x: 267, y: 385 }, { x: 419, y: 385 }, { x: 111, y: 545 }, { x: 265, y: 545 }, { x: 416, y: 545 },
-];
-const PLATE_W = 60, PLATE_H = 29;
+const PLATE_W = 44, PLATE_H = 32;
 const STRIP_SLOTS = [606, 700, 794, 888, 982];   // left edges of the five painted slots on the order strip
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const HEAD = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
-const BODY = Platform.select({ web: "'PatrickHand', Georgia, serif", default: 'PatrickHand' });
+const HEAD = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
+const BODY = Platform.select({ web: 'Nunito', default: 'Nunito' });
 
 // What you were in the middle of making survives a trip to the counter: one bouquet in progress, and one box per flower order.
 const SAVED = {};
@@ -99,8 +103,13 @@ export default function BouquetScreen({ navigation, route }) {
   const [cardOpen, setCardOpen] = useState(null);      // the index card that is opened out
   const [boxLid, setBoxLid] = useState('open');          // 'open' | 'closing' | 'closed'
   const [step, setStep] = useState(sv.step ?? (packId ? 1 : 0));     // 0 paper .. 3 tie, 4 bow, 5 give
+  const [sure, setSure] = useState(false);
   const [bow, setBow] = useState(sv.bow ?? null);            // the bow on the ribbon: { color, i } into BOW_IMAGES
-  const [picks, setPicks] = useState(sv.picks ?? []);
+  // only flowers you still have: some may have been sold at the market meanwhile
+  const [picks, setPicks] = useState(() => { const have = { ...harvested }; return (sv.picks ?? []).filter((k) => (have[k] = (have[k] ?? 0) - 1) >= 0); });
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const after = (fn, ms) => timers.current.push(setTimeout(fn, ms));
   const [chosenPaper, setPaper] = useState(sv.paper ?? 'plain');
   const [folded, setFolded] = useState({ left: false, right: false });
   const [tied, setTied] = useState(sv.tied ?? false);
@@ -136,25 +145,27 @@ export default function BouquetScreen({ navigation, route }) {
   const size = packOrder ? packOrder.qty : BOUQUET_SIZE;
   const full = picks.length === size;
   const petMult = globalPetEffects(state.player).bouquetMult;
-  const result = full ? evaluateBouquet(picks, petMult, paper) : null;
+  const plain = full ? evaluateBouquet(picks, petMult, paper) : null;
+  const result = bouquetWorth(state.player, plain, !!(full && takenOrder));
   const isNewRecipe = !!result?.recipe && !found[result.recipe.id];
 
   // The waiting customer (if they want a bouquet) is shown as a ticket; the bouquet is
   // delivered to them when it has the flower they asked for.
-  // with no order taken, it goes to whoever has waited longest: any bouquet can be handed over, right or wrong
-  const want = takenOrder ?? (packOrder ? null : (waiting[0] ?? null));
-  // you can hand over any bouquet: the waiting customer gets it even if it is wrong (and is angry)
+  // with no order taken it is sold at the shop, so new recipes can be tried without upsetting anyone.
+  // With an order taken, that customer gets it, right or wrong.
+  const want = takenOrder;
   const order = full ? want : null;
   const flowersOk = !order || bouquetFillsOrder(order, picks);
   const customerName = order ? CUSTOMERS[order.customer].name : '';
   const neatBonus = result && neat ? Math.round(Math.max(0, result.net) * 0.1) : 0;
-  const grade = order ? (flowersOk ? orderGrade(order, paper, ribbonKey) : { mult: 0.4, perfect: false, label: 'Not what I asked for...' }) : null;
+  const bowOk = !bow || bow.color === BOW_COLOR[ribbonKey];
+  const grade = order ? (flowersOk ? orderGrade(order, paper, ribbonKey, bowOk) : { mult: 0.4, perfect: false, label: 'Not what I asked for...' }) : null;
   const payout = result ? result.net + neatBonus + (order ? Math.round(order.tip * grade.mult) : 0) : 0;
 
   // ── step helpers ──
-  const resetAll = () => { firstFold.current = null; setStep(0); setPicks([]); setFolded({ left: false, right: false }); setTied(false); setMade(false); setNeat(true); setRibbonKey('ribbonRed'); setBow(null); setBoxOut(false); };
+  const resetAll = () => { setSure(false); firstFold.current = null; setStep(0); setPicks([]); setFolded({ left: false, right: false }); setTied(false); setMade(false); setNeat(true); setRibbonKey('ribbonRed'); setBow(null); setBoxOut(false); };
   const choosePaper = (id) => { setPaper(id); setStep(1); };
-  const addFlower = (key) => { if (!full && left(key) > 0 && needs(key) > 0 && step === 1 && (!packOrder || boxOut)) setPicks((p) => [...p, key]); };
+  const addFlower = (key) => { if (packOrder && !boxOut) { setBoxLid('open'); setBoxOut(true); if (left(key) > 0) setPicks([key]); return; } if (!full && left(key) > 0 && needs(key) > 0 && step === 1 && (!packOrder || boxOut)) setPicks((p) => [...p, key]); };
   const undo = () => setPicks((p) => p.slice(0, -1));
   const goFold = () => { if (full) setStep(3); };      // no folding any more: flowers, then a ribbon, then one tap makes the bouquet
   const makeBouquet = () => { if (!tied || made) return; setMade(true); setTimeout(() => setStep(4), 450); };
@@ -162,8 +173,8 @@ export default function BouquetScreen({ navigation, route }) {
   const closeBox = () => {
     if (!full || boxLid !== 'open') return;
     setBoxLid('closing');
-    setTimeout(() => setBoxLid('closed'), 380);
-    setTimeout(() => {
+    after(() => setBoxLid('closed'), 380);
+    after(() => {
       const given = picks;
       setPicks([]); setBoxLid('open'); setBoxOut(false);
       navigation.navigate('Counter', { deliverBox: { orderId: packOrder.id, given } });
@@ -184,11 +195,14 @@ export default function BouquetScreen({ navigation, route }) {
   useEffect(() => { if (step === 4 && bow != null) { const t = setTimeout(() => setStep(5), 700); return () => clearTimeout(t); } }, [step, bow]);
   useEffect(() => { if (packOrder && boxOut && full && boxLid === 'open') { const t = setTimeout(closeBox, 450); return () => clearTimeout(t); } }, [full, boxOut]);
   const giveOver = () => {
-    if (!result) return;
-    dispatch({ type: 'SELL_BOUQUET', flowers: picks, paper, ribbon: ribbonKey, customerId: order ? order.id : null, neat });
+    if (!result || step !== 5) return;
+    if (!flowersOk && !sure) { setSure(true); playSfx(SFX.nope, 0.6); return; }          // not what they asked for: ask once more
+    const have = { ...harvested };
+    if (!picks.every((k) => (have[k] = (have[k] ?? 0) - 1) >= 0)) { resetAll(); return; }   // the flowers are not there any more
+    dispatch({ type: 'SELL_BOUQUET', flowers: picks, paper, ribbon: ribbonKey, customerId: order ? order.id : null, neat, bowOk }); playSfx(SFX.coin, 1);
     setTaken(null);
     const perfect = !!(order && grade && grade.perfect);
-    const earned = order ? `${customerName} paid ${payout} coins.${grade.label && !perfect ? ` ${grade.label}` : ''}` : `You earned ${result.net + neatBonus} coins.`;
+    const earned = order ? `${customerName} paid ${payout} coins.${grade.label && !perfect ? ` ${grade.label}` : ''}` : `You earned ${result.net + neatBonus} coins.${result.half ? ' The shop is full of bouquets today, so it paid half.' : ''}`;
     // a perfect order gets its own banner (with the coins), so no second pop-up unless it is a new recipe
     if (!perfect || isNewRecipe) {
       notify({
@@ -200,11 +214,13 @@ export default function BouquetScreen({ navigation, route }) {
     const toCounter = !!order;
     resetAll();
     if (perfect) { setCelebrate(payout);  setTimeout(() => setCelebrate(0), 1900); }
-    if (toCounter) setTimeout(() => navigation.navigate('Counter'), perfect ? 1900 : 900);
+    if (toCounter) after(() => navigation.navigate('Counter'), perfect ? 1900 : 900);
   };
 
   useEffect(() => { SAVED[saveKey] = { taken, step, picks, paper: chosenPaper, tied, made, bow, ribbonKey, neat, boxOut }; });
 
+  const hint = packOrder ? (!boxOut ? 'Tap the box to open it' : full ? null : `Put in ${packOrder.qty} ${flowerName(packOrder.flowerKey).toLowerCase()}`)
+    : ['Choose a paper', owned.length ? `Add ${BOUQUET_SIZE - picks.length} more ${BOUQUET_SIZE - picks.length === 1 ? 'flower' : 'flowers'}` : null, null, 'Pull a ribbon over the flowers', 'Drag a bow onto the ribbon', 'All done!'][step];
   const foundCount = BOUQUET_RECIPES.filter((r) => found[r.id]).length;
   const pw = fx(PAPER_BOX.w), ph = fy(PAPER_BOX.h), pLeft = fx(CX) - pw / 2, pTop = fy(PAPER_BOX.top);
   // the wrapped bouquet sits in the middle of that same box
@@ -212,6 +228,7 @@ export default function BouquetScreen({ navigation, route }) {
   return (
     <View style={styles.root} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <Image source={BOUQUET_BG} style={styles.bg} resizeMode="stretch" />
+      {sw > 0 && [RACK, TRAY_ART].map((a, i) => <Image key={i} source={a.src} resizeMode="stretch" style={{ position: 'absolute', left: fx(a.x), top: fy(a.y), width: fx(a.w), height: fy(a.h) }} />)}
 
       {sw > 0 && (
         <>
@@ -219,27 +236,27 @@ export default function BouquetScreen({ navigation, route }) {
           {!packOrder && step === 0 && (
             <PaperPiles
               level={level} coins={coins} onPick={(id) => { setPaper(id); setStep(1); }}
-              box={{ x: fx(517), y: fy(40), w: fx(442), h: fy(200) }} matTop={fy(MAT.y0)} fx={fx} fy={fy}
+              box={{ x: fx(517), y: fy(22), w: fx(442), h: fy(200) }} matTop={fy(MAT.y0)} fx={fx} fy={fy}
             />
           )}
 
           {/* ── the sheet on the mat: flowers, flaps, ribbon ── */}
           {packOrder && boxOut && (
             <View pointerEvents="none" style={{ position: 'absolute', left: pLeft - pw * 0.04, top: pTop + ph * 0.08, width: pw * 1.08, height: pw * 1.08 * 0.75, zIndex: 6 }}>
-              <Image source={boxLid === 'open' ? BOX_IMAGES.open : boxLid === 'closing' ? BOX_IMAGES.closing : BOX_IMAGES.top} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="contain" />
+              <Image source={boxLid === 'open' ? BOX_IMAGES.open : boxLid === 'closing' ? BOX_IMAGES.closing : BOX_IMAGES.top} style={boxLid === 'closed' ? { position: 'absolute', left: '14%', top: '30%', width: '72%', height: '68%' } : { position: 'absolute', width: '100%', height: '100%' }} resizeMode="contain" />
               {boxLid === 'open' && picks.map((k, i) => (
-                <Image key={i} source={TRADE_IMAGES[TRADE_FLOWERS[k].img]} resizeMode="contain" style={{ position: 'absolute', left: `${14 + i * 17}%`, top: '18%', width: '32%', height: '42%', ...SOFT }} />
+                <Image key={i} source={TRADE_IMAGES[TRADE_FLOWERS[k].img]} resizeMode="contain" style={{ position: 'absolute', left: `${17 + i * 17}%`, top: '35%', width: '31%', height: '42%', ...SOFT }} />
               ))}
             </View>
           )}
           {/* the closed box is always there, off to the side; for a flower order, drag it onto the mat and it opens */}
           {!(packOrder && boxOut) && (
-            <ClosedBox enabled={!!packOrder} rest={{ x: fx(940), y: fy(668) }} w={fx(200)} mat={{ l: fx(MAT.x0), t: fy(MAT.y0), r: fx(MAT.x1), b: fy(MAT.y1) }} onOut={() => { setBoxLid('open'); setBoxOut(true); }} />
+            <ClosedBox enabled={!!packOrder} rest={{ x: fx(940), y: fy(668) }} w={fx(178)} mat={{ l: fx(MAT.x0), t: fy(MAT.y0), r: fx(MAT.x1), b: fy(MAT.y1) }} onOut={() => { setBoxLid('open'); setBoxOut(true); }} />
           )}
           {!packOrder && step >= 1 && step <= 5 && (
             <HandOver
               enabled={step === 5} home={{ x: pLeft + pw / 2, y: pTop + ph / 2 }} style={{ position: 'absolute', left: pLeft, top: pTop, width: pw, height: ph }}
-              tray={{ x: fx(TRAY.cx), y: fy(TRAY.cy), w: fx(TRAY.w), h: fy(TRAY.h) }} onDrop={giveOver}
+              tray={{ x: fx(TRAY.cx), y: fy(TRAY.cy), w: fx(TRAY.w), h: fy(TRAY.h) }} onDrop={giveOver} ask={!flowersOk && !sure}
             >
               {/* the flat sheet with its flowers and flaps; it fades out once both flaps are over */}
               <FadeOut hide={made}>
@@ -272,7 +289,7 @@ export default function BouquetScreen({ navigation, route }) {
               {/* once folded it is the wrapped bouquet: the wrapper, the flowers in its opening, the ribbon and bow */}
               {made && (
                 <Wrapped
-                  picks={picks} art={bouquetPic(picks, paper)} reveal={true} left={wx} top={wy} w={ww} h={wh} fx={fx}
+                  picks={picks} paper={paper} reveal={true} left={wx} top={wy} w={ww} h={wh} fx={fx}
                   ribbon={tied ? MAKE_IMAGES[ribbonKey] : null}
                   bow={bow != null ? BOW_IMAGES[bow.color][bow.i] : null}
                 />
@@ -302,13 +319,16 @@ export default function BouquetScreen({ navigation, route }) {
 
           {/* the flowers sit in their bins; drag one out onto the paper */}
           {step === 1 && owned.length === 0 && (
-            <Text style={[styles.hint, { left: fx(CX) - fx(260), width: fx(520), top: fy(CY) }]}>No harvested flowers yet. Grow some first!</Text>
+            <View style={{ position: 'absolute', left: pLeft + pw * 0.08, width: pw * 0.84, top: pTop, height: ph, alignItems: 'center', justifyContent: 'center', gap: 10, zIndex: 20 }}>
+              <Text style={{ fontFamily: HEAD, fontSize: 18, lineHeight: 23, color: '#3a2008', textAlign: 'center' }}>No flowers picked yet. Grow some, then come back and tie a bouquet.</Text>
+              <PixelButton label="To the garden" onPress={() => navigation.navigate('Garden')} />
+            </View>
           )}
           {shown.map((key, i) => (
             <Bunch
-              key={key + i} flowerKey={key} count={left(key)} size={fx(BIN_D) * 0.72} disabled={step !== 1 || full || left(key) <= 0 || needs(key) <= 0 || (!!packOrder && !boxOut)} dim={step === 1}
+              key={key + i} flowerKey={key} count={left(key)} size={fx(BIN_D) * 0.72} disabled={step !== 1 || full || left(key) <= 0 || needs(key) <= 0 || false} dim={step === 1}
               x={fx(BINS[i].x) - fx(BIN_D) * 0.36} y={fy(BINS[i].y) - fx(BIN_D) * 0.36}
-              dropRight={fx(MAT.x0)} onAdd={() => addFlower(key)} fs={fs} plate={{ x: fx(PLATES[i].x), y: fy(PLATES[i].y) }} fxs={fx(1)}
+              dropRight={fx(MAT.x0)} onAdd={() => addFlower(key)} fs={fs} bucket={BUCKETS[(i + Math.floor(i / 3)) % 3]} fxs={fx(1)}
             />
           ))}
           {pages > 1 && (
@@ -324,10 +344,19 @@ export default function BouquetScreen({ navigation, route }) {
             progress={{ picks, paper, step, tied, ribbonKey, bow, remainingCombo, full }}
           />
 
+          {/* what to do next, in one line above the mat; once it is finished, a button hands it over and says what you will be paid */}
+          {hint && <View pointerEvents="none" style={{ position: 'absolute', left: fx(517), width: fx(442), top: fy(step === 0 || (packOrder && !boxOut) ? 470 : 186), alignItems: 'center', zIndex: 2 }}><Text style={{ fontFamily: HEAD, fontSize: fs(25, 13), color: step === 0 || (packOrder && !boxOut) ? '#a07c54' : '#4a2a10', textAlign: 'center' }}>{hint}</Text></View>}
+          {!packOrder && step === 5 && (
+            <View style={{ position: 'absolute', left: fx(1000), top: fy(606), zIndex: 45 }}>
+              {order && !flowersOk && <View style={{ position: 'absolute', right: 0, bottom: 46, backgroundColor: '#fdf0d6', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5, width: 190 }}><Text style={{ fontFamily: HEAD, fontSize: 14, color: '#8a3a20', textAlign: 'center' }}>{sure ? 'They will be cross. Sure?' : `Not what ${customerName.replace(/^(Gardener|Grandpa) /, '')} asked for`}</Text></View>}
+              <PaintedButton tone={flowersOk ? 'green' : 'cream'} h={40} fontSize={15} label={order && !flowersOk ? (sure ? `Yes, for ${payout}` : `Give it anyway`) : order ? `Give to ${customerName.replace(/^(Gardener|Grandpa) /, '')} for ${payout}` : `Sell it for ${payout}`} onPress={giveOver} />
+            </View>
+          )}
+
           {/* buttons, right column (beside the scissors) */}
           <View style={{ position: 'absolute', left: fx(1070), top: fy(604), width: fx(250), alignItems: 'center', gap: fy(4), zIndex: 30 }}>
             {((packOrder && boxOut) || (!packOrder && step === 1)) && (
-              <PixelButton onPress={undo} disabled={picks.length === 0 || boxLid !== 'open'} tone="wood" size={fs(7, 6)} scale={0.7} label="UNDO" style={{ alignSelf: 'stretch' }} />
+              <PixelButton onPress={undo} disabled={picks.length === 0 || boxLid !== 'open'} tone="wood" size={fs(7, 6)} scale={0.7} label="Undo" style={{ alignSelf: 'stretch' }} />
             )}
           </View>
           {/* the bin: tap it to throw the bouquet away and start again */}
@@ -336,11 +365,11 @@ export default function BouquetScreen({ navigation, route }) {
       )}
 
       {/* Recipes: the garden journal's bouquet pages */}
-      <View style={{ position: 'absolute', left: fx(18), top: fy(706), zIndex: 30 }}>
-        <PixelButton tone="wood" size={fs(6, 5)} scale={0.8} label={`RECIPES ${foundCount}/${BOUQUET_RECIPES.length}`} onPress={() => navigation.navigate('FlowerBook', { tab: 'bouquets' })} />
+      <View style={{ position: 'absolute', left: fx(18), top: fy(704), zIndex: 30 }}>
+        <PixelButton tone="wood" size={fs(6, 5)} scale={0.8} label={`Recipes ${foundCount}/${BOUQUET_RECIPES.length}`} onPress={() => navigation.navigate('FlowerBook', { tab: 'bouquets' })} />
       </View>
-      <View style={{ position: 'absolute', left: fx(18), top: fy(660), zIndex: 30 }}>
-        <PixelButton tone="wood" size={fs(6, 5)} scale={0.8} label="< COUNTER" onPress={() => navigation.navigate('Counter')} />
+      <View style={{ position: 'absolute', left: fx(18), top: fy(638), zIndex: 30 }}>
+        <PixelButton tone="wood" size={fs(6, 5)} scale={0.8} label="Counter" onPress={() => navigation.navigate('Counter')} />
       </View>
 
       {/* no settings button or level badge here: they would sit on top of the flower bins */}
@@ -353,6 +382,12 @@ export default function BouquetScreen({ navigation, route }) {
 
 // The orders waiting, as index cards along the bottom of the table. Tap a card to open it out; "Take order" makes the
 // bouquet you are making go to that customer. A taken order's list ticks off as you get each part right.
+// how many flowers of an order are still to be grown
+function missingFor(o, own) {
+  const need = {}; (o.type === 'flowers' ? Array(o.qty).fill(o.flowerKey) : o.combo ?? [o.flowerKey]).forEach((k) => { need[k] = (need[k] || 0) + 1; });
+  return Object.keys(need).reduce((n, k) => n + Math.max(0, need[k] - (own[k] ?? 0)), 0);
+}
+
 function orderItems(o, pr, active) {
   const ok = (v) => active && v;
   if (o.type === 'flowers') {
@@ -360,17 +395,19 @@ function orderItems(o, pr, active) {
   }
   return [
     { cluster: o.combo, src: TRADE_IMAGES[TRADE_FLOWERS[o.flowerKey]?.img], label: o.combo ? comboText(o) : `${flowerName(o.flowerKey)} bouquet`, ok: ok(o.combo ? !!pr.remainingCombo && pr.remainingCombo.length === 0 : pr.picks.includes(o.flowerKey)) },
-    o.paper && { src: { plain: MAKE_IMAGES.paper, layered: MAKE_IMAGES.wrapLayered }[o.paper] || MAKE_IMAGES.paper, label: `${BOUQUET_PAPERS[o.paper]?.name ?? 'Plain'} paper`, ok: ok(pr.step >= 1 && pr.paper === o.paper) },
-    o.ribbon && { src: MAKE_IMAGES[o.ribbon.replace('ribbon', 'spool')], label: `${RIBBON_NAMES[o.ribbon] ?? 'A'} ribbon`, ok: ok(pr.tied && pr.ribbonKey === o.ribbon) },
-    o.ribbon && { src: (BOW_IMAGES[BOW_COLOR[o.ribbon]] || [])[0], label: 'A bow on it', ok: ok(pr.bow != null && pr.bow.color === BOW_COLOR[o.ribbon]) },
+    o.paper && { src: { plain: MAKE_IMAGES.paper, layered: MAKE_IMAGES.paperFancy }[o.paper] || MAKE_IMAGES.paper, label: `${BOUQUET_PAPERS[o.paper]?.name ?? 'Plain'} paper`, ok: ok(pr.step >= 1 && pr.paper === o.paper) },
+    o.ribbon && { src: MAKE_IMAGES[o.ribbon.replace('ribbon', 'spool')], label: `${(RIBBON_NAMES[o.ribbon] ?? 'A').replace(/^./, (c) => c.toUpperCase())} ribbon`, ok: ok(pr.tied && pr.ribbonKey === o.ribbon) },
+    o.ribbon && { src: (BOW_IMAGES[BOW_COLOR[o.ribbon]] || [])[0], label: 'A bow to match', ok: ok(pr.bow != null && pr.bow.color === BOW_COLOR[o.ribbon]) },
   ].filter(Boolean);
 }
 
 function OrderCards({ fx, fy, fs, orders, takenId, openId, packOrder, onOpen, onTake, onDrop, progress }) {
+  const own = useGame().state.player.harvestedFlowers ?? {};
   const open = orders.find((o) => o.id === openId) || null;
+  const [big, setBig] = useState({ w: 0, h: 0 });     // the open slip's size, for its paper
   const face = (c) => ((CUSTOMER_POSES[c] || {}).think || CUSTOMER_IMAGES[c]);
   const portrait = (c, d) => (
-    <View style={{ width: d, height: d, borderRadius: d / 2, overflow: 'hidden', backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e' }}>
+    <View style={{ width: d, height: d, borderRadius: d / 2, overflow: 'hidden', backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a' }}>
       <Image source={face(c)} style={{ position: 'absolute', width: d * 1.9, height: d * 2.85, left: -d * 0.45, top: -d * 0.55 }} resizeMode="contain" />
     </View>
   );
@@ -381,22 +418,22 @@ function OrderCards({ fx, fy, fs, orders, takenId, openId, packOrder, onOpen, on
         const items = orderItems(o, progress, active);
         return (
           <TouchableOpacity key={o.id} activeOpacity={0.9} onPress={() => onOpen(o.id)}
-            style={[styles.card, active && styles.cardOn, { left: fx(236 + i * 196), top: fy(618 + (i % 2) * 4), width: fx(184), height: fy(124), transform: [{ rotate: `${(i % 2 ? 1.4 : -1.4)}deg` }] }]}>
-            <View style={styles.cardRed} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: fx(8), marginTop: fy(8) }}>
-              {portrait(o.customer, fx(50))}
+            style={[styles.card, { left: fx(236 + i * 204), top: fy(610 + (i % 2) * 4), width: fx(198), height: fy(142), transform: [{ rotate: `${(i % 2 ? 1.4 : -1.4)}deg` }] }]}>
+            <Paper w={fx(198)} h={fy(142)} size={Math.max(9, fx(15))} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: fx(8), marginTop: fy(12) }}>
+              {portrait(o.customer, fx(46))}
               <View style={{ flex: 1 }}>
-                <Text style={[styles.cardName, { fontSize: fs(16, 11) }]} numberOfLines={1}>{CUSTOMERS[o.customer].name.replace('Gardener ', '')}</Text>
+                <Text style={[styles.cardName, { fontSize: fs(16, 11) }]} numberOfLines={1}>{CUSTOMERS[o.customer].name.replace(/^(Gardener|Grandpa) /, '')}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                   <Image source={UI_IMAGES.goldcoins} style={{ width: fx(16), height: fx(16) }} resizeMode="contain" />
-                  <Text style={[styles.cardSub, { fontSize: fs(14, 10) }]}>{o.type === 'flowers' ? o.coins : `+${o.tip}`}</Text>
+                  <Text style={[styles.cardSub, { fontSize: fs(14, 10) }]}>{o.type === 'flowers' ? o.coins : `tip ${Math.round(o.tip * 1.5)}`}</Text>
                 </View>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', gap: fx(4), marginTop: fy(8), alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', marginTop: fy(5), alignItems: 'center', justifyContent: 'space-between' }}>
               {items.slice(0, 4).map((it, k) => (
-                <View key={k} style={{ width: fx(30), height: fx(30), alignItems: 'center', justifyContent: 'center' }}>
-                  {it.cluster ? <FlowerCluster keys={it.cluster} size={fx(30)} /> : <Image source={it.src} style={{ width: fx(28), height: fx(28) }} resizeMode="contain" />}
+                <View key={k} style={{ width: fx(40), height: fx(40), alignItems: 'center', justifyContent: 'center' }}>
+                  {it.cluster ? <FlowerCluster keys={it.cluster} size={fx(40)} /> : <Image source={it.src} style={{ width: fx(38), height: fx(38) }} resizeMode="contain" />}
                   {it.ok && <Image source={BOOK_STAMP} style={{ position: 'absolute', right: -fx(5), top: -fx(5), width: fx(16), height: fx(16) }} resizeMode="contain" />}
                 </View>
               ))}
@@ -406,15 +443,15 @@ function OrderCards({ fx, fy, fs, orders, takenId, openId, packOrder, onOpen, on
         );
       })}
       {orders.length === 0 && (
-        <View pointerEvents="none" style={[styles.card, { left: fx(236), top: fy(618), width: fx(184), height: fy(124), opacity: 0.45, borderStyle: 'dashed' }]}>
-          <View style={styles.cardRed} />
+        <View pointerEvents="none" style={[styles.card, { left: fx(236), top: fy(618), width: fx(184), height: fy(124), opacity: 0.4 }]}>
+          <Paper w={fx(184)} h={fy(124)} size={Math.max(9, fx(15))} />
         </View>
       )}
 
       {open && (
         <TouchableOpacity activeOpacity={1} onPress={() => onOpen(null)} style={styles.cardDim}>
-          <TouchableOpacity activeOpacity={1} onPress={() => {}} style={[styles.cardBig, { width: fx(640), transform: [{ rotate: '-0.8deg' }] }]}>
-            <View style={styles.cardRed} />
+          <TouchableOpacity activeOpacity={1} onPress={() => {}} onLayout={(e) => setBig({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={[styles.cardBig, { width: fx(660) }]}>
+            {big.w > 0 && <Paper w={big.w} h={big.h} size={18} />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: fx(14), marginTop: fy(10) }}>
               {portrait(open.customer, fx(84))}
               <View style={{ flex: 1 }}>
@@ -430,13 +467,13 @@ function OrderCards({ fx, fy, fs, orders, takenId, openId, packOrder, onOpen, on
                     {it.cluster ? <FlowerCluster keys={it.cluster} size={fx(46)} /> : <Image source={it.src} style={{ width: fx(44), height: fx(44) }} resizeMode="contain" />}
                   </View>
                   <Text style={[styles.cardRowTxt, { fontSize: fs(19, 12) }]} numberOfLines={1}>{it.label}</Text>
-                  {it.ok && <Image source={BOOK_STAMP} style={{ width: fx(28), height: fx(28) }} resizeMode="contain" />}
+                  {k === 0 && !it.ok && (() => { const short = missingFor(open, own); return <Text style={[styles.cardSub, { fontSize: fs(15, 11), color: short ? '#a33c2c' : '#5c7a3c' }]}>{short ? `${short} more to grow` : 'you have these'}</Text>; })()}
+                  {it.ok && <Image source={BOOK_STAMP} style={{ width: fx(36), height: fx(36) }} resizeMode="contain" />}
                 </View>
               ))}
               <View style={styles.cardRow}>
                 <Image source={UI_IMAGES.goldcoins} style={{ width: fx(30), height: fx(30), marginHorizontal: fx(8) }} resizeMode="contain" />
-                <Text style={[styles.cardRowTxt, { fontSize: fs(19, 12), color: '#a8700a' }]}>{open.type === 'flowers' ? `${open.coins} coins` : `a tip of up to ${Math.round(open.tip * 1.5)}`}</Text>
-                <Text style={[styles.cardSub, { fontSize: fs(16, 11) }]}>+{open.xp} xp</Text>
+                <Text style={[styles.cardRowTxt, { fontSize: fs(19, 12), color: '#a8700a' }]}>{open.type === 'flowers' ? `${open.coins} coins` : `What the flowers are worth, and a tip up to ${Math.round(open.tip * 1.5)}`}</Text>
               </View>
             </View>
             {!packOrder && (
@@ -454,7 +491,7 @@ function OrderCards({ fx, fy, fs, orders, takenId, openId, packOrder, onOpen, on
 }
 
 // A shower of blossoms and leaves with a banner when an order is perfect.
-export function Celebration({ fx, fy, coins }) {
+export function Celebration({ fx, fy, coins, at = [408, 210] }) {
   const N = 22;
   const t = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0)).current;
@@ -464,7 +501,7 @@ export function Celebration({ fx, fy, coins }) {
   }, []);
   const bits = useRef(Array.from({ length: N }, (_, i) => ({
     x: 120 + Math.random() * 1130, delay: Math.random() * 0.35, spin: (Math.random() - 0.5) * 360,
-    art: [ORDER_ART.daisy, ORDER_ART.blossom, ORDER_ART.leaves][i % 3], size: 26 + Math.random() * 26,
+    art: [TRADE_IMAGES.daisytrade, TRADE_IMAGES[TRADE_FLOWERS.poppy.img], TRADE_IMAGES[TRADE_FLOWERS.peony.img]][i % 3], size: 34 + Math.random() * 26,
   }))).current;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
@@ -479,13 +516,15 @@ export function Celebration({ fx, fy, coins }) {
         }} />
       ))}
       <Animated.View style={{
-        position: 'absolute', left: fx(330), top: fy(210), width: fx(720), height: fx(720) * 372 / 900, alignItems: 'center',
+        position: 'absolute', left: fx(at[0]), top: fy(at[1]), width: fx(560), alignItems: 'center',
         opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
       }}>
-        <Image source={ORDER_ART.perfect} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
-        <View style={styles.perfectRow}>
+        <View frame="panel" style={{ width: fx(560), alignItems: 'center', paddingVertical: 10 }}>
+          <Text style={styles.perfectTitle}>Just perfect!</Text>
+          <View style={styles.perfectRow}>
           <Image source={UI_IMAGES.goldcoins} style={{ width: fx(58), height: fx(58) }} resizeMode="contain" />
           <Text style={styles.perfectCoins}>+{coins}</Text>
+          </View>
         </View>
       </Animated.View>
     </View>
@@ -532,17 +571,17 @@ function FadeOut({ hide, children }) {
 
 // The wrapped bouquet: the folded wrapper picture, the three flowers blooming out of its
 // opening, then the ribbon round the waist (where the twine is) and the bow on the ribbon.
-function Wrapped({ art, reveal, picks, left, top, w, h, ribbon, bow, fx }) {
+function Wrapped({ paper, reveal, picks, left, top, w, h, ribbon, bow, fx }) {
   const o = useRef(new Animated.Value(0)).current;
   React.useEffect(() => { if (!reveal) { Animated.timing(o, { toValue: 1, duration: 380, useNativeDriver: false }).start(); } }, []);
   // the finished bouquet is only shown at the very end: a short pop when it is revealed
   const pop = useRef(new Animated.Value(reveal ? 0 : 1)).current;
   React.useEffect(() => { if (reveal) { o.setValue(1); Animated.spring(pop, { toValue: 1, friction: 5, useNativeDriver: false }).start(); } }, [reveal]);
-  const rw = w * 0.2, rh = w * 0.075, wy = top + h * WAIST + w * 0.01;
+  const rw = w * 0.165, rh = w * 0.07, wy = top + h * WAIST + w * 0.01;
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: o }}>
       <View style={{ position: 'absolute', left: left + w * 0.18, top: top + h * 0.9, width: w * 0.64, height: h * 0.12, borderRadius: w, backgroundColor: 'rgba(60,30,8,0.28)', ...(Platform.OS === 'web' ? { filter: 'blur(7px)' } : {}) }} />
-      <Animated.Image source={art} style={[{ position: 'absolute', left, top, width: w, height: h, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }, SOFT]} resizeMode="contain" />
+      <Animated.View style={[{ position: 'absolute', left, top, width: w, height: h, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }, SOFT]}><BouquetArt flowers={picks} paper={paper} size={h} /></Animated.View>
       {/* before the reveal the blooms you picked peek out of the wrapper's opening (cut off at its rim) */}
       {!reveal && (
         <View pointerEvents="none" style={{ position: 'absolute', left: left - w * 0.1, top: top - h * 0.2, width: w * 1.2, height: h * 0.2 + h * 0.3, overflow: 'hidden', zIndex: 2 }}>
@@ -574,7 +613,7 @@ function ClosedBox({ rest, w, mat, onOut, enabled }) {
   const drag = useRef(new Animated.ValueXY()).current;
   const cfg = useRef({});
   cfg.current = { rest, mat, onOut, enabled };
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => cfg.current.enabled,
     onMoveShouldSetPanResponder: () => cfg.current.enabled,
     onPanResponderMove: (_, g) => drag.setValue({ x: g.dx, y: g.dy }),
@@ -586,7 +625,7 @@ function ClosedBox({ rest, w, mat, onOut, enabled }) {
     },
     onPanResponderTerminate: () => Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start(),
   })).current;
-  const h = w * 235 / 383;
+  const h = w * 246.5 / 364.5;
   return (
     <Animated.View {...pan.panHandlers} pointerEvents={enabled ? 'auto' : 'none'} style={{ position: 'absolute', left: rest.x - w / 2, top: rest.y - h / 2, width: w, height: h, zIndex: 40, transform: drag.getTranslateTransform() }}>
       <Image source={BOX_IMAGES.top} resizeMode="contain" style={[{ width: w, height: h }, SOFT]} />
@@ -596,18 +635,19 @@ function ClosedBox({ rest, w, mat, onOut, enabled }) {
 
 // The finished bouquet (the paper with its flowers, ribbon and bow) on the mat. When enabled,
 // drag it onto the tray (bottom right) to hand it over.
-function HandOver({ enabled, home, tray, onDrop, style, children }) {
+function HandOver({ enabled, home, tray, onDrop, ask, style, children }) {
   const drag = useRef(new Animated.ValueXY()).current;
   const cfg = useRef({});
-  cfg.current = { enabled, home, tray, onDrop };
-  const pan = useRef(PanResponder.create({
+  cfg.current = { enabled, home, tray, onDrop, ask };
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => cfg.current.enabled,
     onMoveShouldSetPanResponder: () => cfg.current.enabled,
     onPanResponderMove: (_, g) => drag.setValue({ x: g.dx, y: g.dy }),
     onPanResponderRelease: (_, g) => {
       const { home: h, tray: t } = cfg.current;
       const x = h.x + g.dx, y = h.y + g.dy;
-      if (Math.abs(x - t.x) < t.w / 2 + 40 && Math.abs(y - t.y) < t.h / 2 + 40) cfg.current.onDrop();
+      // a tap does nothing by accident; dragged well off the mat in any direction, it is handed over
+      if (Math.hypot(g.dx, g.dy) > t.w * 0.7 || Math.abs(x - t.x) < t.w / 2 + 40 && Math.abs(y - t.y) < t.h / 2 + 40) { cfg.current.onDrop(); if (cfg.current.ask) Animated.spring(drag, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start(); }
       else Animated.spring(drag, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
     },
     onPanResponderTerminate: () => Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start(),
@@ -621,9 +661,8 @@ function HandOver({ enabled, home, tray, onDrop, style, children }) {
 
 // The painted box of bows is empty in the picture, so the bows are heaped into it here.
 const BOW_SPOTS = [
-  { c: 'red', x: 0.2, y: 0.3, r: -18 }, { c: 'pink', x: 0.5, y: 0.26, r: 8 }, { c: 'pinkfloral', x: 0.8, y: 0.3, r: 16 },
-  { c: 'cream', x: 0.3, y: 0.55, r: 10 }, { c: 'green', x: 0.62, y: 0.56, r: -12 }, { c: 'creamfloral', x: 0.82, y: 0.62, r: 6 },
-  { c: 'pink', x: 0.15, y: 0.7, r: 14 }, { c: 'red', x: 0.46, y: 0.74, r: -8 },
+  { c: 'red', x: 0.2, y: 0.29, r: -6 }, { c: 'pink', x: 0.5, y: 0.26, r: 4 }, { c: 'cream', x: 0.8, y: 0.29, r: 7 },
+  { c: 'pinkfloral', x: 0.2, y: 0.73, r: 5 }, { c: 'creamfloral', x: 0.5, y: 0.76, r: -4 }, { c: 'green', x: 0.8, y: 0.73, r: -6 },
 ];
 function BowPile({ tray, fx }) {
   const L = tray.x - tray.w / 2, T = tray.y - tray.h / 2;
@@ -640,41 +679,39 @@ function BowPile({ tray, fx }) {
 
 
 // The box under the scissors is a dispenser: press anywhere in it and a bow appears under your
-// finger; drag it onto the bouquet and let go. Each pick is a different bow (about 7 in 10
-// match your ribbon's colour, the rest are any of the 26 on the sheet), so you always get a
+// finger, in the colour you touched; drag it onto the bouquet and let go. Each pick is a different bow, so you always get a
 // new one. Let go off the bouquet and it goes back.
 function BowBox({ colorKey, tray, target, onPlace, fx }) {
   const [held, setHeld] = useState(null);            // { color, i, x, y }
   const last = useRef(null);
+  const start = useRef(null);                        // the bow as it was picked up
   const cfg = useRef({});
   cfg.current = { target, onPlace, tray };
-  const pickBow = () => {
-    const colors = Object.keys(BOW_IMAGES);
+  const pickBow = (fx0, fy0) => {
+    const color = BOW_SPOTS.reduce((a, b) => (Math.hypot(b.x - fx0, b.y - fy0) < Math.hypot(a.x - fx0, a.y - fy0) ? b : a)).c;      // the colour you touched
     for (let n = 0; n < 8; n++) {
-      const color = Math.random() < 0.7 ? colorKey : colors[Math.floor(Math.random() * colors.length)];
       const i = Math.floor(Math.random() * BOW_IMAGES[color].length);
       if (!last.current || last.current.color !== color || last.current.i !== i || BOW_IMAGES[color].length === 1) { last.current = { color, i }; return last.current; }
     }
     return last.current ?? { color: colorKey, i: 0 };
   };
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: (e) => {
       const t = cfg.current.tray;
       const ne = e.nativeEvent;
-      const bx = t.x - t.w / 2 + (ne.locationX ?? t.w / 2), by = t.y - t.h / 2 + (ne.locationY ?? t.h / 2);
-      setHeld({ ...pickBow(), sx: bx, sy: by, x: bx, y: by });
+      const bx = t.x - t.w / 2 + (ne.locationX != null ? stageLocal(ne.locationX) : t.w / 2), by = t.y - t.h / 2 + (ne.locationY != null ? stageLocal(ne.locationY) : t.h / 2);
+      start.current = { ...pickBow((bx - t.x + t.w / 2) / t.w, (by - t.y + t.h / 2) / t.h), sx: bx, sy: by, x: bx, y: by };
+      setHeld(start.current);
     },
     onPanResponderMove: (_, g) => setHeld((h) => (h ? { ...h, x: h.sx + g.dx, y: h.sy + g.dy } : h)),
-    onPanResponderRelease: () => {
-      setHeld((h) => {
-        if (h) {
-          const t = cfg.current.target;
-          if (h.x > t.left && h.x < t.left + t.w && h.y > t.top && h.y < t.top + t.h) cfg.current.onPlace({ color: h.color, i: h.i });
-        }
-        return null;
-      });
+    onPanResponderRelease: (_, g) => {
+      const h = start.current, t = cfg.current.target;
+      setHeld(null);
+      if (!h) return;
+      const x = h.sx + g.dx, y = h.sy + g.dy;
+      if (x > t.left && x < t.left + t.w && y > t.top && y < t.top + t.h) cfg.current.onPlace({ color: h.color, i: h.i });
     },
     onPanResponderTerminate: () => setHeld(null),
   })).current;
@@ -699,12 +736,12 @@ const PILE = [
   { x: -0.02, y: -0.2, r: -4 }, { x: -0.26, y: 0.1, r: -24 }, { x: 0.26, y: 0.08, r: 22 },
 ];
 
-function Bunch({ flowerKey, count, size, disabled, dim = true, x, y, dropRight, onAdd, fs, plate, fxs }) {
+function Bunch({ flowerKey, count, size, disabled, dim = true, x, y, dropRight, onAdd, fs, bucket, fxs }) {
   const drag = useRef(new Animated.ValueXY()).current;
   const [lifted, setLifted] = useState(false);
   const cfg = useRef({});
   cfg.current = { disabled, dropRight, onAdd, x };
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => !cfg.current.disabled,
     onMoveShouldSetPanResponder: () => !cfg.current.disabled,
     onPanResponderGrant: () => setLifted(true),
@@ -722,23 +759,26 @@ function Bunch({ flowerKey, count, size, disabled, dim = true, x, y, dropRight, 
   const n = Math.min(count, 4);   // a tidy heap, not a spilling one
   const fl = size * 0.74;
   const src = TRADE_IMAGES[TRADE_FLOWERS[flowerKey].img];
+  // the bucket is two pictures: its inside, and its front, which hides the flowers' feet (204x164, rim centre at 110, 46)
+  const u = 0.8 * fxs, pail = { position: 'absolute', left: size / 2 - 110 * u, top: size / 2 - 46 * u, width: 204 * u, height: 164 * u };
   return (
-    <View {...pan.panHandlers} style={[styles.bunch, { left: x, top: y, width: size, height: size * 0.8, zIndex: lifted ? 50 : 5, opacity: disabled && dim ? 0.55 : 1 }]}>
+    <View {...pan.panHandlers} style={[styles.bunch, { left: x, top: y, width: size, height: size * 0.8, zIndex: lifted ? 50 : 5 }]}>
+      <Image source={bucket.back} resizeMode="stretch" style={pail} />
       {PILE.slice(0, n).map((q, i) => {
         const top = i === 0;                       // PILE[0] is the front-most flower
         return (
           <Animated.Image key={i} source={src} resizeMode="contain" pointerEvents="none"
             style={{
               position: 'absolute', width: fl * (top && lifted ? 1.5 : 1), height: fl * (top && lifted ? 1.5 : 1),
-              left: size / 2 + q.x * size - fl * (top && lifted ? 0.75 : 0.5), top: size * 0.47 + q.y * size - fl * (top && lifted ? 0.75 : 0.5),
-              zIndex: PILE.length - i, ...SOFT,
+              left: size / 2 + q.x * size - fl * (top && lifted ? 0.75 : 0.5), top: size * 0.40 + q.y * size * 0.8 - fl * (top && lifted ? 0.75 : 0.5),
+              zIndex: top && lifted ? 20 : PILE.length - i, ...SOFT,
               transform: [{ rotate: `${q.r}deg` }, ...(top ? drag.getTranslateTransform() : [])],
             }} />
         );
       })}
-      <View pointerEvents="none" style={[styles.plate, { left: plate.x - x - PLATE_W / 2 * fxs, top: plate.y - y - PLATE_H / 2 * fxs, width: PLATE_W * fxs, height: PLATE_H * fxs }]}>
-        <Image source={src} resizeMode="contain" style={{ width: PLATE_H * 0.62 * fxs, height: PLATE_H * 0.62 * fxs, marginRight: 4 * fxs }} />
-        <Text style={{ fontFamily: HEAD, color: '#5a3a18', fontSize: 14 * fxs }}>{count}</Text>
+      <Image source={bucket.front} resizeMode="stretch" style={[pail, { zIndex: 8 }]} />
+      <View pointerEvents="none" style={[styles.plate, { zIndex: 9, left: size / 2 - PLATE_W / 2 * fxs, top: size / 2 + 34 * fxs, width: PLATE_W * fxs, height: PLATE_H * fxs }]}>
+        <Text style={{ fontFamily: HEAD, color: '#4a2a10', fontSize: 23 * fxs, lineHeight: 28 * fxs }}>{count}</Text>
       </View>
     </View>
   );
@@ -751,7 +791,7 @@ function Flap({ side, paper, pw, ph, z, active, done, reach, onDone }) {
   const p = useRef(new Animated.Value(done ? 1 : 0)).current;   // 0 open .. 1 folded over
   const cfg = useRef({});
   cfg.current = { active, reach, onDone };
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => cfg.current.active,
     onMoveShouldSetPanResponder: () => cfg.current.active,
     onPanResponderMove: (_, g) => p.setValue(clamp((side === 'left' ? g.dx : -g.dx) / cfg.current.reach, 0, 1)),
@@ -877,7 +917,7 @@ function SpoolPull({ spools, target, onTie, fy }) {
   }, []);
   const cfg = useRef({});
   cfg.current = { target, onTie, fy };
-  const makePan = (sp) => PanResponder.create({
+  const makePan = (sp) => stagePan({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: () => setPull({ sx: sp.x, sy: sp.y, x: sp.x, y: sp.y, key: sp.key }),
@@ -923,7 +963,7 @@ function PaperPile({ pile, cx, cy, w, h, ok, matTop, onPick, fx, fy }) {
   const [tip, setTip] = useState(false);
   const cfg = useRef({});
   cfg.current = { ok, matTop, cy, onPick };
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: () => { if (cfg.current.ok) setLifted(true); },
@@ -931,7 +971,8 @@ function PaperPile({ pile, cx, cy, w, h, ok, matTop, onPick, fx, fy }) {
     onPanResponderRelease: (_, g) => {
       setLifted(false);
       const c = cfg.current;
-      if (!c.ok || Math.hypot(g.dx, g.dy) < 8) { setTip(true); setTimeout(() => setTip(false), 1400); }
+      if (c.ok && Math.hypot(g.dx, g.dy) < 8) { c.onPick(pile.id); return; }
+      if (!c.ok) { setTip(true); setTimeout(() => setTip(false), 1400); }
       else if (c.cy + g.dy > c.matTop) c.onPick(pile.id);
       Animated.spring(drag, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
     },
@@ -977,53 +1018,53 @@ const styles = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: 'rgba(251,240,207,0.35)', borderWidth: 2, borderColor: '#5a3410' },
   dotDone: { backgroundColor: '#5a8a2a' },
   dotNow: { backgroundColor: '#fbf0cf', borderColor: '#c9780a' },
-  stepTxt: { fontFamily: HEAD, fontSize: 14, color: '#d9c39a', textShadowColor: '#2a1608', textShadowRadius: 3 },
+  stepTxt: { fontFamily: 'Nunito', fontSize: 12, color: '#d9c39a', textShadowColor: '#2a1608', textShadowRadius: 3 },
   stepTxtNow: { color: '#fff3d6' },
-  card: { position: 'absolute', zIndex: 12, backgroundColor: '#fdf3d6', borderWidth: 2, borderColor: '#b98a4e', borderRadius: 6, paddingHorizontal: 10, overflow: 'hidden' },
-  cardOn: { borderColor: '#2f5a22', borderWidth: 3 },
+  card: { position: 'absolute', zIndex: 12, paddingHorizontal: 13 },
   cardRed: { position: 'absolute', left: 0, right: 0, top: 0, height: 5, backgroundColor: '#c0553a' },
-  cardName: { fontFamily: HEAD, fontWeight: 'bold', color: '#4a2a10' },
+  cardName: { fontFamily: HEAD, color: '#4a2a10' },
   cardSub: { fontFamily: HEAD, color: '#7a5030' },
   cardDim: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 70, backgroundColor: 'rgba(30,18,6,0.55)', alignItems: 'center', justifyContent: 'center' },
-  cardBig: { backgroundColor: '#fdf3d6', borderWidth: 3, borderColor: '#b98a4e', borderRadius: 10, padding: 18, paddingTop: 22, overflow: 'hidden' },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#e2cb98' },
+  cardBig: { paddingHorizontal: 30, paddingTop: 16, paddingBottom: 22 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4, borderBottomWidth: 1.5, borderBottomColor: '#ecd9b2' },
   cardRowTxt: { flex: 1, fontFamily: HEAD, color: '#4a2a10' },
   stripBoard: { position: 'absolute', backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 16, zIndex: 8 },
-  stripRing: { position: 'absolute', borderRadius: 100, backgroundColor: '#e8cf9a', borderWidth: 3, borderColor: '#b98a4e' },
-  stripName: { position: 'absolute', fontFamily: HEAD, fontSize: 17, color: '#4a2a10', zIndex: 10 },
-  stripSub: { position: 'absolute', fontFamily: HEAD, fontSize: 13, lineHeight: 14, color: '#7a5a30', zIndex: 10 },
-  stripTip: { position: 'absolute', bottom: 0, fontFamily: HEAD, fontSize: 13, color: '#6a4a18' },
+  stripRing: { position: 'absolute', borderRadius: 100, backgroundColor: '#efe2ca', borderWidth: 3, borderColor: '#cbb08a' },
+  stripName: { position: 'absolute', fontFamily: 'Nunito', fontSize: 14.5, color: '#4a2a10', zIndex: 10 },
+  stripSub: { position: 'absolute', fontFamily: 'Nunito', fontSize: 11, lineHeight: 14, color: '#7a5a30', zIndex: 10 },
+  stripTip: { position: 'absolute', bottom: 0, fontFamily: 'Nunito', fontSize: 11, color: '#6a4a18' },
   ticket: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 10 },
   ticketBg: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   ticketTiles: { flexDirection: 'row', gap: 6, marginLeft: 6 },
   tick: { position: 'absolute', right: -3, top: -3, width: 16, height: 16, borderRadius: 8, backgroundColor: '#4d8a36', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#f7efd2' },
   tickTxt: { color: '#f7efd2', fontSize: 10, fontWeight: 'bold' },
-  ticketName: { fontFamily: HEAD, fontSize: 15, color: '#4a2a10' },
+  ticketName: { fontFamily: 'Nunito', fontSize: 13, color: '#4a2a10' },
   ticketRow: { flexDirection: 'row', alignItems: 'center', marginTop: 1 },
-  ticketSub: { fontFamily: BODY, fontSize: 12.5, color: '#8a6a40' },
+  ticketSub: { fontFamily: BODY, fontSize: 11, color: '#8a6a40' },
   ok: { color: '#3f7a2e', fontFamily: HEAD },
-  ticketTxt: { fontFamily: BODY, fontSize: 13.5, color: '#5a3a1a' },
-  stackLabel: { fontFamily: HEAD, fontSize: 15, color: '#fff3d6', textAlign: 'center', textShadowColor: '#2a1608', textShadowRadius: 4 },
-  hint: { position: 'absolute', textAlign: 'center', fontFamily: HEAD, fontSize: 18, color: '#3a2008', textShadowColor: 'rgba(255,240,200,0.7)', textShadowRadius: 0, textShadowOffset: { width: 1, height: 1 } },
+  ticketTxt: { fontFamily: BODY, fontSize: 12, color: '#5a3a1a' },
+  stackLabel: { fontFamily: HEAD, fontSize: 15, lineHeight: 17, transform: [{ translateY: 8 }], letterSpacing: 0.4, color: '#fbeccb', textAlign: 'center', textShadowColor: 'rgba(58,28,12,0.9)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  hint: { position: 'absolute', textAlign: 'center', fontFamily: HEAD, fontSize: 17, color: '#3a2008', textShadowColor: 'rgba(255,240,200,0.7)', textShadowRadius: 0, textShadowOffset: { width: 1, height: 1 } },
   sheet: {
     position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 3, borderWidth: 3, borderColor: 'rgba(90,52,16,0.55)',
     shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 2, height: 3 },
   },
-  sheetName: { fontFamily: HEAD, fontSize: 15, color: '#4a2a10' },
-  sheetCost: { fontFamily: BODY, fontSize: 13, color: '#8a5a24' },
+  sheetName: { fontFamily: 'Nunito', fontSize: 13, color: '#4a2a10' },
+  sheetCost: { fontFamily: BODY, fontSize: 11.5, color: '#8a5a24' },
   // a thin fold line along the cut edge of a flap
-  swipe: { position: 'absolute', top: '45%', fontFamily: HEAD, fontSize: 22, color: '#5a3410' },
+  swipe: { position: 'absolute', top: '45%', fontFamily: HEAD, fontSize: 20.5, color: '#5a3410' },
   prompt: { position: 'absolute', alignItems: 'center', zIndex: 10 },
-  promptSub: { fontFamily: HEAD, fontSize: 14, color: '#cfe8a0', textAlign: 'center', textShadowColor: '#2a1608', textShadowRadius: 4, marginTop: 1 },
-  promptTxt: { fontFamily: HEAD, fontSize: 15, lineHeight: 17, color: '#fff3d6', textAlign: 'center', textShadowColor: '#2a1608', textShadowRadius: 4 },
+  promptSub: { fontFamily: 'Nunito', fontSize: 12, color: '#cfe8a0', textAlign: 'center', textShadowColor: '#2a1608', textShadowRadius: 4, marginTop: 1 },
+  promptTxt: { fontFamily: 'Nunito', fontSize: 13, lineHeight: 17, color: '#fff3d6', textAlign: 'center', textShadowColor: '#2a1608', textShadowRadius: 4 },
   bunch: { position: 'absolute' },
-  plate: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  plate: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff4da', borderWidth: 1.5, borderColor: '#5c3a22', borderRadius: 5 },
   badge: { position: 'absolute', right: -4, bottom: -4, backgroundColor: '#f3e0b6', borderWidth: 2, borderColor: '#8a5a2a', borderRadius: 9, paddingHorizontal: 4, paddingVertical: 1 },
   price: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#f3e0b6', borderWidth: 3, borderColor: '#8a5a2a', borderRadius: 14 },
-  priceTxt: { fontFamily: HEAD, fontSize: 24, color: '#ffd060' },
-  perfectRow: { position: 'absolute', left: '28%', right: '12%', top: '42%', height: '40%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  perfectCoins: { fontFamily: HEAD, fontSize: 38, color: '#4a2a10' },
-  neat: { fontFamily: HEAD, fontSize: 16, color: '#cfe8a0', textShadowColor: '#2a1608', textShadowRadius: 3 },
-  small: { fontFamily: BODY, fontSize: 13, color: '#fff3d6', textShadowColor: '#2a1608', textShadowRadius: 3 },
+  priceTxt: { fontFamily: HEAD, fontSize: 22, color: '#ffd060' },
+  perfectTitle: { fontFamily: HEAD, fontSize: 26, color: '#4a2a10' },
+  perfectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  perfectCoins: { fontFamily: HEAD, fontSize: 35.5, color: '#4a2a10' },
+  neat: { fontFamily: 'Nunito', fontSize: 14, color: '#cfe8a0', textShadowColor: '#2a1608', textShadowRadius: 3 },
+  small: { fontFamily: BODY, fontSize: 11.5, color: '#fff3d6', textShadowColor: '#2a1608', textShadowRadius: 3 },
   recipeBtn: { position: 'absolute', zIndex: 30, backgroundColor: '#f3e0b6', borderWidth: 3, borderColor: '#8a5a2a', borderRadius: 14 },
 });

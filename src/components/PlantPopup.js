@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGame } from '../context/GameContext';
-import { HPOT_META, HPOT_ORDER, PPOT_META, PPOT_IDS, UI_IMAGES } from '../engine/assets';
-import { PixelPanel, PixelButton, PixelText, COLORS } from './Pixel';
+import { UI } from '../engine/ui';
+import { hungPoint } from '../engine/snapPoints';
+import { PixelPanel, PixelButton, PixelText } from './Pixel';
 import { useLayout } from '../context/LayoutContext';
 import { projectSize } from '../engine/project';
-import { msUntilThirsty, maxStageFor } from '../engine/gameEngine';
-import { POTTED_FLOWERS, HANGING_PLANTS, HPOT_INFO, PPOT_PRICE, formatDuration, pestInfo, isShielded } from '../constants/gameData';
-
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+import { msUntilThirsty, maxStageFor, pickingsLeft } from '../engine/gameEngine';
+import { POTTED_FLOWERS, HANGING_PLANTS, formatDuration, pestInfo, isShielded } from '../constants/gameData';
+import { useBack } from '../engine/back';
 
 // Re-render every `ms` so countdowns tick while the popup is open.
 function useNow(ms = 1000) {
@@ -25,11 +25,11 @@ function plantStatus(slot, now) {
   const max = maxStageFor(slot.type, slot.flowerKey);
   if (slot.pest) {
     const p = pestInfo(slot.pest);
-    return { text: `${p.name} on it!`, color: '#b04a2a' };
+    return { text: `${p.name} on it! ${p.verb}`, color: '#b04a2a' };
   }
   if (slot.stage >= max) {
     return slot.type === 'potted'
-      ? { text: 'Full bloom: ready to harvest', color: '#3f7a2e' }
+      ? { text: 'In full bloom!', color: '#3f7a2e' }
       : { text: 'Full bloom: earning coins', color: '#3f7a2e' };
   }
   if (slot.wilting) return { text: 'Wilting. Water me!', color: '#b04a2a' };
@@ -38,34 +38,31 @@ function plantStatus(slot, now) {
   return { text: `Thirsty in ${formatDuration(wait)}`, color: '#6a4524' };
 }
 
-export default function PlantPopup({ slot, position, onHarvest, onRemove, onClose }) {
+// The little menu beside a plant: what it needs, and what you can do with it.
+export default function PlantPopup({ slot: tapped, position, onHarvest, onRemove, onClose, onPots, onPlant }) {
   const { width: sw, height: sh } = useLayout();
   const now = useNow(1000);
   const { state, dispatch } = useGame();
-  if (!slot) return null;
+  const [sure, setSure] = useState(false);     // taking a plant out needs a second tap
+  useBack(!!tapped, onClose);
+  if (!tapped) return null;
+  const slot = state.slots[tapped.slotId] ?? tapped;
   const isHang = slot.type === 'hanging';
-  const owned = state.player.ownedHPots ?? ['macrame'];
-  const curPot = slot.pot ?? 'macrame';
-  const coins = state.player.coins;
-  const isShelf = slot.type === 'potted';
-  const ownedP = state.player.ownedPPots ?? [4];
-  const curP = slot.pot ?? 4;
-
-  // Full bloom is harvestable: potted stage 3, hanging stage 2.
   const canHarvest = !!slot.flowerKey && slot.stage >= maxStageFor(slot.type, slot.flowerKey);
   const hasPlant = !!slot.flowerKey;
+  const others = canHarvest ? Object.values(state.slots).filter((q) => q.room === slot.room && q.slotId !== slot.slotId && q.flowerKey && !q.pest && q.stage >= maxStageFor(q.type, q.flowerKey)) : [];
   const name = POTTED_FLOWERS[slot.flowerKey]?.name ?? HANGING_PLANTS[slot.flowerKey]?.name;
   const status = hasPlant ? plantStatus(slot, now) : null;
-
-  // Sit the popup right on the tapped plant: centred over a shelf pot, or just
-  // under the hook for a hanging one. Clamped so it never leaves the screen.
-  const W = isHang ? 250 : isShelf ? 262 : 190;
   const shielded = hasPlant && isShielded(slot, now);
-  const H = (canHarvest ? 112 : 58) + (hasPlant ? 46 : 0) + (shielded ? 14 : 0) + (isHang ? 96 : 0) + (isShelf ? 230 : 0);
-  const plantH = projectSize(slot.type === 'potted' ? 120 : 140, sw, sh);
-  const left = Math.max(8, Math.min(position.x - W / 2, sw - W - 8));
-  const rawTop = slot.type === 'potted' ? position.y - plantH * 0.75 - H : position.y + plantH * 0.35;
-  const top = Math.max(8, Math.min(rawTop, sh - H - 8));
+
+  // It opens beside the plant, never on top of it, so you see what you change.
+  const W = 176, BTN = 38;
+  const H = 34 + (hasPlant ? (slot.pest ? 88 : 58) : 0) + (shielded ? 16 : 0) + (canHarvest ? (BTN + 8) * (others.length ? 2 : 1) : 0) + (isHang ? 48 : 0) + (BTN + 8) * (hasPlant ? 2 : 3);
+  const half = projectSize(isHang ? 92 : 78, sw, sh);
+  const left = position.x + half + W + 8 < sw ? position.x + half : Math.max(8, position.x - half - W);
+  const midY = position.y + projectSize(isHang ? 100 : -80, sw, sh);
+  const top = Math.max(8, Math.min(midY - H / 2, sh - H - 8));
+  const step = (d) => { const p = hungPoint(position, (slot.drop || 0) + d); dispatch({ type: 'HANG_POT', slotId: slot.slotId, drop: p.drop }); };
 
   return (
     <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose}>
@@ -75,52 +72,25 @@ export default function PlantPopup({ slot, position, onHarvest, onRemove, onClos
             {hasPlant && (
               <View style={styles.info}>
                 <PixelText size={13}>{name ?? ''}</PixelText>
-                <PixelText size={9} color={status.color} style={{ textAlign: 'center' }}>{status.text}</PixelText>
+                <PixelText size={10} color={status.color} style={{ textAlign: 'center' }}>{status.text}</PixelText>
+                <PixelText size={9} color="#7a5030" style={{ textAlign: 'center' }}>{pickingsLeft(slot) > 1 ? `Can be picked ${pickingsLeft(slot)} times` : 'This is its last bloom'}</PixelText>
                 {shielded && (
                   <PixelText size={8} color="#3f7a2e" style={{ textAlign: 'center' }}>Sachet: bug-free for {formatDuration(slot.shieldUntil - now)}</PixelText>
                 )}
               </View>
             )}
+            {!hasPlant && onPlant && <PixelButton label="Plant a seed" onPress={() => onPlant(slot)} />}
+            {canHarvest && <PixelButton label="Pick" onPress={onHarvest} />}
+            {canHarvest && others.length > 0 && <PixelButton label={`Pick all ${others.length + 1}`} onPress={() => { others.forEach((q) => dispatch({ type: 'HARVEST_PLANT', slotId: q.slotId })); onHarvest(); }} />}
             {isHang && (
-              <View>
-                <Text style={styles.potsTitle}>Change pot</Text>
-                <View style={styles.potRow}>
-                  {HPOT_ORDER.filter((id) => owned.includes(id)).map((id) => {
-                    const m = HPOT_META[id], have = owned.includes(id), price = HPOT_INFO[id].price, can = have || coins >= price;
-                    return (
-                      <TouchableOpacity key={id} activeOpacity={0.8} disabled={!can}
-                        onPress={() => { if (!have) dispatch({ type: 'BUY_HPOT', pot: id, price }); dispatch({ type: 'SET_SLOT_POT', slotId: slot.slotId, pot: id }); }}
-                        style={[styles.potTile, curPot === id && styles.potOn, !can && { opacity: 0.45 }]}>
-                        <Image source={m.src} style={{ width: 22, height: 22 * m.h / m.w > 40 ? 40 : 22 * m.h / m.w, maxHeight: 40 }} resizeMode="contain" />
-                        {!have && <Text style={styles.potPrice}>{price}</Text>}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+              <View style={styles.height}>
+                <Arrow turn="90deg" label="Hang higher" onPress={() => step(-24)} />
+                <PixelText size={11}>Height</PixelText>
+                <Arrow turn="-90deg" label="Hang lower" onPress={() => step(24)} />
               </View>
             )}
-            {isShelf && (
-              <View>
-                <Text style={styles.potsTitle}>Change pot</Text>
-                <ScrollView style={{ maxHeight: 200 }} showsVerticalScrollIndicator={false}>
-                  <View style={[styles.potRow, { flexWrap: 'wrap' }]}>
-                    {PPOT_IDS.filter((id) => ownedP.includes(id)).map((id) => {
-                      const m = PPOT_META[id], have = ownedP.includes(id), price = PPOT_PRICE[id], can = have || coins >= price;
-                      return (
-                        <TouchableOpacity key={id} activeOpacity={0.8} disabled={!can}
-                          onPress={() => { if (!have) dispatch({ type: 'BUY_PPOT', pot: id, price }); dispatch({ type: 'SET_SLOT_PPOT', slotId: slot.slotId, pot: id }); }}
-                          style={[styles.potTile, { height: 40 }, curP === id && styles.potOn, !can && { opacity: 0.45 }]}>
-                          <Image source={m.src} style={{ width: 24, height: 22 }} resizeMode="contain" />
-                          {!have && <Text style={styles.potPrice}>{price}</Text>}
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
-              </View>
-            )}
-            {canHarvest && <PixelButton label="Harvest" onPress={onHarvest} />}
-            <PixelButton label="Remove" tone="wood" onPress={onRemove} />
+            <PixelButton label="Change pot" tone="wood" onPress={() => onPots(slot)} />
+            <PixelButton label={sure ? 'Tap again' : 'Remove'} tone="wood" onPress={() => (hasPlant && !sure ? setSure(true) : onRemove())} />
           </View>
         </PixelPanel>
       </View>
@@ -128,13 +98,17 @@ export default function PlantPopup({ slot, position, onHarvest, onRemove, onClos
   );
 }
 
+function Arrow({ turn, label, onPress }) {
+  return (
+    <TouchableOpacity activeOpacity={0.7} onPress={onPress} hitSlop={5} accessibilityRole="button" accessibilityLabel={label}>
+      <Image source={UI.i_left.src} style={{ width: 38, height: 38, transform: [{ rotate: turn }] }} resizeMode="contain" />
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, zIndex: 200 },
   popup: { position: 'absolute' },
-  potsTitle: { fontFamily: SERIF, fontSize: 15, fontWeight: 'bold', color: '#4a2a10', textAlign: 'center', marginBottom: 4 },
-  potRow: { flexDirection: 'row', gap: 3, justifyContent: 'center' },
-  potTile: { width: 29, height: 52, borderRadius: 6, backgroundColor: '#ecd9a6', borderWidth: 2, borderColor: '#d9bd86', alignItems: 'center', justifyContent: 'center' },
-  potOn: { borderColor: '#2f5a22', backgroundColor: '#d6e2a8' },
-  potPrice: { fontFamily: SERIF, fontSize: 11, color: '#7a5030' },
+  height: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
   info: { alignItems: 'center', gap: 5, paddingBottom: 2 },
 });

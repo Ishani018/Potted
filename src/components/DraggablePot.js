@@ -1,17 +1,13 @@
-import React, { useState, useCallback } from 'react';
-import { Image } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import ReAnimated, { useSharedValue, useAnimatedStyle, runOnJS } from 'react-native-reanimated';
+import React, { useState, useCallback, useRef } from 'react';
+import { Image, View } from 'react-native';
+import { stagePan } from '../engine/stage';
 import { POTTED_PLANT_IMAGES } from '../engine/assets';
 
 // Drag an empty shelf pot from its source spot onto a free snap point. Shows
 // ghost pots at every free spot while dragging; snaps to the nearest within
 // SNAP_R and calls onPlace(point). Used by the Greenhouse and the Sunroom.
-export default function DraggablePot({ startX, startY, potW, potH, targets, onPlace, source, dragSource, ghostSource }) {
-  const tx = useSharedValue(startX);
-  const ty = useSharedValue(startY);
-  const ox = useSharedValue(startX);
-  const oy = useSharedValue(startY);
+export default function DraggablePot({ startX, startY, potW, potH, targets, onPlace, source, dragSource, ghostSource, onTap }) {
+  const [at, setAt] = useState(null);   // where the dragged pot is; null while it rests at its source
   const [isDragging, setIsDragging] = useState(false);
 
   const trySnap = useCallback((x, y) => {
@@ -22,24 +18,22 @@ export default function DraggablePot({ startX, startY, potW, potH, targets, onPl
       if (dist < bestDist) { bestDist = dist; best = pt; }
     }
     if (best) onPlace(best);
-    tx.value = startX;
-    ty.value = startY;
+    setAt(null);
     setIsDragging(false);
   }, [targets, onPlace, startX, startY]);
 
-  const drag = Gesture.Pan()
-    .onStart(() => { ox.value = tx.value; oy.value = ty.value; runOnJS(setIsDragging)(true); })
-    .onUpdate((e) => { tx.value = ox.value + e.translationX; ty.value = oy.value + e.translationY; })
-    .onEnd(() => { runOnJS(trySnap)(tx.value, ty.value); });
+  const live = useRef({});
+  live.current = { startX, startY, trySnap, onTap };
+  const pan = useRef(stagePan({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => { if (Math.hypot(g.dx, g.dy) <= 7) return; setIsDragging(true); setAt({ x: live.current.startX + g.dx, y: live.current.startY + g.dy }); },
+    onPanResponderRelease: (_, g) => (Math.hypot(g.dx, g.dy) <= 7) ? (setIsDragging(false), live.current.onTap && live.current.onTap()) : live.current.trySnap(live.current.startX + g.dx, live.current.startY + g.dy),
+    onPanResponderTerminate: () => { setAt(null); setIsDragging(false); },
+  })).current;
 
-  const animStyle = useAnimatedStyle(() => ({
-    position: 'absolute',
-    left: tx.value - potW / 2,
-    top: ty.value - potH,
-    width: potW,
-    height: potH,
-    zIndex: 600,
-  }));
+  const box = { position: 'absolute', left: (at ? at.x : startX) - potW / 2, top: (at ? at.y : startY) - potH, width: potW, height: potH, zIndex: 600 };
 
   return (
     <>
@@ -55,8 +49,7 @@ export default function DraggablePot({ startX, startY, potW, potH, targets, onPl
           />
         );
       })}
-      <GestureDetector gesture={drag}>
-        <ReAnimated.View style={animStyle}>
+      <View {...pan.panHandlers} style={box}>
           {isDragging && (
             <Image
               source={dragSource ?? source ?? POTTED_PLANT_IMAGES._seed}
@@ -64,8 +57,7 @@ export default function DraggablePot({ startX, startY, potW, potH, targets, onPl
               resizeMode="contain"
             />
           )}
-        </ReAnimated.View>
-      </GestureDetector>
+      </View>
     </>
   );
 }

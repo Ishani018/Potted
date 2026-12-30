@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, View, PanResponder } from 'react-native';
+import { Image, View } from 'react-native';
+import { stagePan } from '../engine/stage';
 import { GOOSE, GOOSE2, GOOSE_HONK, GOOSE_PICKUP } from '../engine/assets';
 import { playSfx } from '../engine/audio';
 
@@ -83,7 +84,7 @@ function WanderGoose({ k, bounds, imgH = 941, base, zOf, disabled, onHold, audib
   }, []);
 
   const start = useRef({ x: 0, y: 0 });
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => !live.current.disabled,
     onMoveShouldSetPanResponder: () => !live.current.disabled,
     onPanResponderTerminationRequest: () => false,

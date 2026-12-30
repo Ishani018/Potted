@@ -40,12 +40,12 @@ export const HANGING_PLANTS = {
 export const RARE_PLANTS = {
   goldenrose: { key: 'goldenrose', name: 'Golden Rose', hours: 8, base: 70, season: 'summer', blurb: "Every petal glints as if dipped in sunrise. Gardeners whisper that it grows only for the very patient.", tip: "Worth a fortune at the market." },
   moonbell: { key: 'moonbell', name: 'Moonbell', hours: 9, base: 65, season: 'autumn', blurb: "Purple bells that glow softly after dark and chime when the wind is right.", tip: "Looks best on a dark shelf." },
-  dreamhydrangea: { key: 'dreamhydrangea', name: 'Dream Hydrangea', hours: 10, base: 75, season: 'summer', blurb: "Pink, lilac and sky-blue blooms all on one plant, like a sweet dream of summer.", tip: "Makes the fanciest bouquets." },
-  blushmonstera: { key: 'blushmonstera', name: 'Blush Monstera', hours: 7, base: 60, season: 'spring', blurb: "Leaves painted in pink and cream, each with its own pattern. No two are alike.", tip: "A favourite of the florist customers." },
+  dreamhydrangea: { key: 'dreamhydrangea', name: 'Dream Hydrangea', hours: 10, base: 75, season: 'summer', blurb: "Pink, lilac and sky-blue blooms all on one plant, like a sweet dream of summer.", tip: "The market's collector always has room for one." },
+  blushmonstera: { key: 'blushmonstera', name: 'Blush Monstera', hours: 7, base: 60, season: 'spring', blurb: "Leaves painted in pink and cream, each with its own pattern. No two are alike.", tip: "The market's collector asks after it often." },
   midnightlily: { key: 'midnightlily', name: 'Midnight Lily', hours: 11, base: 80, season: 'autumn', blurb: "Dark as night, with gold dust on the stamens. Very rare, and very proud.", tip: "The most valuable rare plant." },
   frostrose: { key: 'frostrose', name: 'Frost Rose', hours: 12, base: 85, season: 'winter', blurb: "A rose that seems carved from ice, cool to the touch even in July.", tip: "The priciest plant in the game." },
-  bleedingheart: { key: 'bleedingheart', name: 'Bleeding Heart', hours: 7, base: 55, season: 'spring', blurb: "Little hearts on a long arching stem, ready to fall for whoever waters it.", tip: "Pairs well with pink flowers in a bouquet." },
-  ivoryhibiscus: { key: 'ivoryhibiscus', name: 'Ivory Hibiscus', hours: 8, base: 60, season: 'summer', blurb: "Cream petals edged in gold. It opens slowly, as if it knows it is special.", tip: "Calm, steady, and always in demand." },
+  bleedingheart: { key: 'bleedingheart', name: 'Bleeding Heart', hours: 7, base: 55, season: 'spring', blurb: "Little hearts on a long arching stem, ready to fall for whoever waters it.", tip: "Only a bud and a bloom, so it is quick to water." },
+  ivoryhibiscus: { key: 'ivoryhibiscus', name: 'Ivory Hibiscus', hours: 8, base: 60, season: 'summer', blurb: "Cream petals edged in gold. It opens slowly, as if it knows it is special.", tip: "Grow one and the market's collector comes looking." },
 };
 for (const r of Object.values(RARE_PLANTS)) {
   POTTED_FLOWERS[r.key] = { key: r.key, name: r.name, harvestCoins: Math.round(r.base * 0.9), seedPrice: null, rare: true, maxStage: 2 };
@@ -117,7 +117,7 @@ export function pickPestType(rand) {
 }
 
 // Scented flowers keep bugs off: each full-bloom one multiplies the chance of a
-// pest turning up anywhere in its room by this (never below SCENT_FLOOR).
+// pest turning up anywhere in the gardens by this (never below SCENT_FLOOR).
 export const SCENT_SHIELD = { marigold: 0.6, jasmine: 0.8 };
 export const SCENT_FLOOR = 0.35;
 
@@ -161,28 +161,28 @@ export const PAINTINGS = {
 //   autoCatch (chance per tick to catch a bug), harvestLuck (chance of +1 flower)
 export const PETS = {
   george:        { key: 'george',        name: 'George',          price: 150, breed: 'Tabby Cat',
-    effect: { title: 'Pest Patrol',      desc: 'Bugs are half as likely in its room.',                          room: { pestChance: 0.5 } } },
+    effect: { title: 'Pest Patrol',      desc: 'Bugs are half as likely in the gardens.',                          room: { pestChance: 0.5 } } },
   storm:         { key: 'storm',         name: 'Storm',           price: 200, breed: 'Husky',
     effect: { title: 'Digger',           desc: 'Digs up a free seed bag once a day.',                           daily: { seed: true } } },
   koazy:         { key: 'koazy',         name: 'Koazy',           price: 180, breed: 'Ragdoll Cat',
-    effect: { title: 'Cozy Nap',         desc: 'Plants in its room are ready to water 20% sooner.',             room: { cooldownMult: 0.8 } } },
+    effect: { title: 'Cozy Nap',         desc: 'Garden plants are ready to water 20% sooner.',             room: { cooldownMult: 0.8 } } },
   brownie:       { key: 'brownie',       name: 'Brownie',         price: 160, breed: 'Pomeranian',
-    effect: { title: 'Show-Off',         desc: 'Hanging plants in its room earn double coins.',                 room: { hangingCoinMult: 2 } } },
+    effect: { title: 'Show-Off',         desc: 'Hanging garden plants earn double coins.',                 room: { hangingCoinMult: 2 } } },
   aki:           { key: 'aki',           name: 'Aki',             price: 220, breed: 'Akita',
     effect: { title: 'Fetch!',           desc: 'Brings you 10–25 coins once a day.',                            daily: { coins: [10, 25] } } },
   cherry:        { key: 'cherry',        name: 'Cherry',          price: 140, breed: 'Golden Puppy',
     effect: { title: 'Good Pup',         desc: 'Bouquets sell for 15% more.',                                   global: { bouquetMult: 1.15 } } },
   martin:        { key: 'martin',        name: 'Martin',          price: 130, breed: 'Old Tabby',
-    effect: { title: 'Wise Old Watcher', desc: 'Plants in its room take twice as long to wilt.',                room: { wiltMult: 2 } } },
+    effect: { title: 'Wise Old Watcher', desc: 'Garden plants take twice as long to wilt.',                room: { wiltMult: 2 } } },
   tiger:         { key: 'tiger',         name: 'Tiger',           price: 190, breed: 'Calico Cat',
-    effect: { title: 'Bug Snacker',      desc: 'Sometimes catches bugs in its room for you (you keep the coins).', room: { autoCatch: 0.2 } } },
+    effect: { title: 'Bug Snacker',      desc: 'Sometimes catches bugs in the gardens for you (you keep the coins).', room: { autoCatch: 0.2 } } },
   milk:          { key: 'milk',          name: 'Milk',            price: 170, breed: 'White Cat',
-    effect: { title: 'Lucky Paws',       desc: 'Harvests in its room have a 25% chance of an extra flower.',    room: { harvestLuck: 0.25 } } },
+    effect: { title: 'Lucky Paws',       desc: 'Harvests in the gardens have a 25% chance of an extra flower.',    room: { harvestLuck: 0.25 } } },
   oreo:          { key: 'oreo',          name: 'Oreo',            price: 170, breed: 'Black Cat',
-    effect: { title: 'Midnight Hunter',  desc: 'Shooing bugs in its room pays double.',                         room: { pestRewardMult: 2 } } },
+    effect: { title: 'Midnight Hunter',  desc: 'Shooing bugs in the gardens pays double.',                         room: { pestRewardMult: 2 } } },
   // Always-together pair — one purchase, two cats.
   ebonyandivory: { key: 'ebonyandivory', name: 'Ebony & Ivory',   price: 300, breed: 'Bonded Pair',
-    effect: { title: 'Bonded Pair',      desc: 'Plants in its room are ready to water 15% sooner and get 25% fewer bugs.', room: { cooldownMult: 0.85, pestChance: 0.75 } } },
+    effect: { title: 'Bonded Pair',      desc: 'Garden plants are ready to water 15% sooner and get 25% fewer bugs.', room: { cooldownMult: 0.85, pestChance: 0.75 } } },
 };
 
 // ── Pet adventures ────────────────────────────────────────────────────────────
@@ -191,9 +191,15 @@ export const PETS = {
 // reward kind per roll (the rest is a flower).
 export const ADVENTURE = {
   hours: 4, rolls: 1, fedRolls: 2,
-  coins: [25, 60],
+  coins: [15, 35],
   odds: { coins: 0.45, seed: 0.3 },
   rareSeed: 0.12, fedRareSeed: 0.25,   // chance that a seed reward is one of the rare plants
+};
+// Where a pet can go. Each place is good for one thing; dogs, cats and rabbits each have a favourite, where they find one thing more.
+export const PLACES = {
+  park: { name: 'The park', hours: 2, gives: 'mostly flowers', loves: 'rabbit', odds: { coins: 0.2, seed: 0.1 }, tales: ['rolled in the clover and picked these on the way home', 'made friends with a duck by the pond', 'chased a butterfly all the way round the bandstand'] },
+  market: { name: 'The market', hours: 4, gives: 'mostly coins', loves: 'dog', odds: { coins: 0.8, seed: 0.1 }, coins: [20, 40], tales: ['carried shopping bags and was tipped for it', 'sat by the baker’s stall looking hungry. It worked', 'found a lost purse and got a reward'] },
+  woods: { name: 'The old woods', hours: 8, gives: 'seeds, some rare', loves: 'cat', odds: { coins: 0.1, seed: 0.8 }, extra: 1, rareSeed: 0.35, tales: ['followed the owls to a hidden glade', 'slept in a hollow tree full of seeds', 'came back with leaves behind both ears'] },
 };
 
 // ── Pet food aisle ────────────────────────────────────────────────────────────
@@ -210,25 +216,25 @@ export const FED_BOOST = 2;        // perk strength while fed
 export const FED_MAX_HOURS = 72;
 export const PET_FOOD = [
   // bagged food
-  { key: 'dogfood',    name: 'Dog Food',        price: 30, hours: 24, for: 'dog', scope: 'one' },
-  { key: 'catfood',    name: 'Cat Food',        price: 30, hours: 24, for: 'cat', scope: 'one' },
-  { key: 'puppyfood',  name: 'Puppy Food',      price: 40, hours: 30, for: 'dog', scope: 'one' },
-  { key: 'kittenfood', name: 'Kitten Food',     price: 40, hours: 30, for: 'cat', scope: 'one' },
-  { key: 'grainfree',  name: 'Grain Free',      price: 60, hours: 36, for: 'dog', scope: 'one' },
-  { key: 'seniorcare', name: 'Senior Care',     price: 60, hours: 36, for: 'any', scope: 'one' },
+  { key: 'dogfood',    name: 'Dog Food',        price: 20, hours: 24, for: 'dog', scope: 'one' },
+  { key: 'catfood',    name: 'Cat Food',        price: 20, hours: 24, for: 'cat', scope: 'one' },
+  { key: 'puppyfood',  name: 'Puppy Food',      price: 26, hours: 30, for: 'dog', scope: 'one' },
+  { key: 'kittenfood', name: 'Kitten Food',     price: 26, hours: 30, for: 'cat', scope: 'one' },
+  { key: 'grainfree',  name: 'Grain Free',      price: 34, hours: 36, for: 'dog', scope: 'one' },
+  { key: 'seniorcare', name: 'Senior Care',     price: 34, hours: 36, for: 'any', scope: 'one' },
   // tins and treats
-  { key: 'wetcat',     name: 'Wet Food (Cat)',  price: 20, hours: 12, for: 'cat', scope: 'one' },
-  { key: 'wetdog',     name: 'Wet Food (Dog)',  price: 20, hours: 12, for: 'dog', scope: 'one' },
-  { key: 'biscuits',   name: 'Biscuits',        price: 12, hours: 8,  for: 'dog', scope: 'one' },
-  { key: 'treats',     name: 'Cat Treats',      price: 12, hours: 8,  for: 'cat', scope: 'one' },
-  { key: 'dental',     name: 'Dental Treats',   price: 25, hours: 16, for: 'any', scope: 'one' },
-  { key: 'training',   name: 'Training Treats', price: 25, hours: 16, for: 'dog', scope: 'one' },
+  { key: 'wetcat',     name: 'Wet Food (Cat)',  price: 14, hours: 12, for: 'cat', scope: 'one' },
+  { key: 'wetdog',     name: 'Wet Food (Dog)',  price: 14, hours: 12, for: 'dog', scope: 'one' },
+  { key: 'biscuits',   name: 'Biscuits',        price: 10, hours: 8,  for: 'dog', scope: 'one' },
+  { key: 'treats',     name: 'Cat Treats',      price: 10, hours: 8,  for: 'cat', scope: 'one' },
+  { key: 'dental',     name: 'Dental Treats',   price: 16, hours: 16, for: 'any', scope: 'one' },
+  { key: 'training',   name: 'Training Treats', price: 18, hours: 16, for: 'dog', scope: 'one' },
   // litter, pads and grooming
-  { key: 'catlitter',  name: 'Cat Litter',      price: 35, hours: 24, for: 'cat', scope: 'species' },
-  { key: 'puppypads',  name: 'Puppy Pads',      price: 35, hours: 24, for: 'dog', scope: 'species' },
-  { key: 'wipes',      name: 'Pet Wipes',       price: 15, hours: 12, for: 'any', scope: 'one' },
-  { key: 'deodoriser', name: 'Deodoriser Spray', price: 22, hours: 18, for: 'any', scope: 'one' },
-  { key: 'shampoo',    name: 'Pet Shampoo',     price: 30, hours: 24, for: 'any', scope: 'one' },
+  { key: 'catlitter',  name: 'Cat Litter',      price: 22, hours: 24, for: 'cat', scope: 'species' },
+  { key: 'puppypads',  name: 'Puppy Pads',      price: 22, hours: 24, for: 'dog', scope: 'species' },
+  { key: 'wipes',      name: 'Pet Wipes',       price: 12, hours: 12, for: 'any', scope: 'one' },
+  { key: 'deodoriser', name: 'Deodoriser Spray', price: 18, hours: 18, for: 'any', scope: 'one' },
+  { key: 'shampoo',    name: 'Pet Shampoo',     price: 20, hours: 24, for: 'any', scope: 'one' },
 ];
 
 // ── Strays at the Foster Center ───────────────────────────────────────────────
@@ -244,17 +250,17 @@ export const FOSTER_BASE_W = 1020;          // pet widths (fw) are measured agai
 export const FOSTER_SIZE = { w: 1677, h: 938 }; // size of the foster centre picture
 // Feet position of a pet sitting on each seat (px of the 1677×938 picture).
 export const FOSTER_SEATS = [
-  { id: 'cubbyL',    x: 200,  y: 655, scale: 0.7, max: 62 },
-  { id: 'cubbyR',    x: 440,  y: 560, scale: 0.6, max: 56 },
-  { id: 'bench',     x: 400,  y: 458, scale: 0.9, max: 92 },
-  { id: 'greenBed',  x: 500,  y: 655, scale: 1.1 },
-  { id: 'treeHouse', x: 842,  y: 590, scale: 0.7, max: 66 },
-  { id: 'greenDog',  x: 1170, y: 628, scale: 1.1 },
-  { id: 'flowerL',   x: 200,  y: 810, scale: 1.3 },
-  { id: 'flowerR',   x: 1500, y: 685, scale: 1.2 },
-  { id: 'pinkBed',   x: 1470, y: 845, scale: 1.2 },
-  { id: 'pawRug',    x: 850,  y: 810, scale: 1.2 },
-  { id: 'playpen',   x: 1285, y: 520, scale: 0.7, max: 72 },
+  { id: 'cubbyL',    x: 280,  y: 683, scale: 0.6, max: 56 },
+  { id: 'cubbyR',    x: 513,  y: 683, scale: 0.6, max: 56 },
+  { id: 'bench',     x: 432,  y: 578, scale: 0.9, max: 92 },
+  { id: 'greenBed',  x: 494,  y: 721, scale: 1.1 },
+  { id: 'treeHouse', x: 826,  y: 418, scale: 0.6, max: 56 },
+  { id: 'greenDog',  x: 1162, y: 720, scale: 1.1 },
+  { id: 'flowerL',   x: 179,  y: 823, scale: 1.3 },
+  { id: 'flowerR',   x: 1475, y: 720, scale: 1.2 },
+  { id: 'pinkBed',   x: 1475, y: 828, scale: 1.2 },
+  { id: 'pawRug',    x: 857,  y: 864, scale: 1.2 },
+  { id: 'playpen',   x: 946, y: 471, scale: 0.6, max: 56 },
 ];
 // A pet only sits where it fits: its width on that seat must not pass the seat's `max` (seats with
 // no max take anything, so big pets end up on the rug and beds).
@@ -266,13 +272,13 @@ export function strayFits(stray, seat) {
 export const STRAYS = {
   biscuit:   { key: 'biscuit',   name: 'Biscuit',   breed: 'Shih Tzu',      species: 'dog',    price: 120, aspect: 300 / 262, fw: 120, restAspect: 300 / 155, restFw: 150,
     found: (n) => `${n} found Biscuit dozing under a park bench, far too sleepy to be scared.`,
-    effect: { title: 'Sleepy Guard', desc: 'Plants in its room take 1.5x as long to wilt.', room: { wiltMult: 1.5 } } },
+    effect: { title: 'Sleepy Guard', desc: 'Garden plants take 1.5x as long to wilt.', room: { wiltMult: 1.5 } } },
   marmalade: { key: 'marmalade', name: 'Marmalade', breed: 'Ginger Kitten', species: 'cat',    price: 110, aspect: 280 / 300, fw: 80,
     found: (n) => `${n} heard a tiny mew from a flowerpot behind the bakery.`,
-    effect: { title: 'Pounce', desc: 'Sometimes catches bugs in its room for you.', room: { autoCatch: 0.1 } } },
+    effect: { title: 'Pounce', desc: 'Sometimes catches bugs in the gardens for you.', room: { autoCatch: 0.1 } } },
   honey:     { key: 'honey',     name: 'Honey',     breed: 'Fluffy Kitten', species: 'cat',    price: 130, aspect: 289 / 300, fw: 85,
     found: (n) => `${n} noticed a fluffy kitten watching the shop window every single morning.`,
-    effect: { title: 'Window Watcher', desc: 'Plants in its room are ready to water 10% sooner.', room: { cooldownMult: 0.9 } } },
+    effect: { title: 'Window Watcher', desc: 'Garden plants are ready to water 10% sooner.', room: { cooldownMult: 0.9 } } },
   soot:      { key: 'soot',      name: 'Soot',      breed: 'Black Pup',     species: 'dog',    price: 140, aspect: 300 / 271, fw: 120,
     found: (n) => `${n} met a very muddy puppy who took a bow and would not stop wagging.`,
     effect: { title: 'Treasure Sniffer', desc: 'Brings you 8–18 coins once a day.', daily: { coins: [8, 18] } } },
@@ -281,25 +287,25 @@ export const STRAYS = {
     effect: { title: 'Fluffy Charm', desc: 'Bouquets sell for 10% more.', global: { bouquetMult: 1.1 } } },
   smoky:     { key: 'smoky',     name: 'Smoky',     breed: 'Grey Kitten',   species: 'cat',    price: 120, aspect: 300 / 175, fw: 120, asleep: true,
     found: (n) => `${n} carried a grey kitten home, and it fell asleep before they got there.`,
-    effect: { title: 'Cosy Purr', desc: 'Plants in its room are ready to water 10% sooner.', room: { cooldownMult: 0.9 } } },
+    effect: { title: 'Cosy Purr', desc: 'Garden plants are ready to water 10% sooner.', room: { cooldownMult: 0.9 } } },
   maple:     { key: 'maple',     name: 'Maple',     breed: 'Shiba Pup',     species: 'dog',    price: 170, aspect: 244 / 300, fw: 95,
     found: (n) => `${n} met a fox-faced pup begging, very politely, outside the market.`,
-    effect: { title: 'Show-Off', desc: 'Hanging plants in its room earn 1.5x coins.', room: { hangingCoinMult: 1.5 } } },
+    effect: { title: 'Show-Off', desc: 'Hanging garden plants earn 1.5x coins.', room: { hangingCoinMult: 1.5 } } },
   clover:    { key: 'clover',    name: 'Clover',    breed: 'Rabbit',        species: 'rabbit', price: 130, aspect: 265 / 300, fw: 85,
     found: (n) => `${n} found a rabbit nibbling the clover by the garden gate.`,
-    effect: { title: 'Lucky Foot', desc: 'Harvests in its room have a 15% chance of an extra flower.', room: { harvestLuck: 0.15 } } },
+    effect: { title: 'Lucky Foot', desc: 'Harvests in the gardens have a 15% chance of an extra flower.', room: { harvestLuck: 0.15 } } },
   pudding:   { key: 'pudding',   name: 'Pudding',   breed: 'Senior Spaniel',   species: 'dog', price: 90,  aspect: 300 / 132, fw: 150, senior: true,
     found: (n) => `${n} found Pudding waiting patiently at the bus stop, greying around the muzzle and in no hurry at all.`,
-    effect: { title: 'Gentle Soul', desc: 'Bugs are 30% less likely in its room.', room: { pestChance: 0.7 } } },
+    effect: { title: 'Gentle Soul', desc: 'Bugs are 30% less likely in the gardens.', room: { pestChance: 0.7 } } },
   whisper:   { key: 'whisper',   name: 'Whisper',   breed: 'Senior Longhair',  species: 'cat', price: 100, aspect: 300 / 144, fw: 150, senior: true,
     found: (n) => `${n} met an old longhaired cat who had clearly seen everything and was still unimpressed.`,
-    effect: { title: 'Old Wisdom', desc: 'Plants in its room take 1.75x as long to wilt.', room: { wiltMult: 1.75 } } },
+    effect: { title: 'Old Wisdom', desc: 'Garden plants take 1.75x as long to wilt.', room: { wiltMult: 1.75 } } },
   inky:      { key: 'inky',      name: 'Inky',      breed: 'Senior Tuxedo Cat', species: 'cat', price: 110, aspect: 300 / 141, fw: 140, asleep: true, senior: true,
     found: (n) => `${n} found Inky snoozing in a shop doorway, a tuxedo cat who had long ago earned a good nap.`,
-    effect: { title: 'Night Prowler', desc: 'Sometimes catches bugs in its room for you.', room: { autoCatch: 0.15 } } },
+    effect: { title: 'Night Prowler', desc: 'Sometimes catches bugs in the gardens for you.', room: { autoCatch: 0.15 } } },
   mocha:     { key: 'mocha',     name: 'Mocha',     breed: 'Poodle Pup',       species: 'dog', price: 150, aspect: 300 / 193, fw: 105,
     found: (n) => `${n} was greeted by a chocolate-brown pup who grinned the whole way to the shop.`,
-    effect: { title: 'Happy Helper', desc: 'Shooing bugs in its room pays 1.5x.', room: { pestRewardMult: 1.5 } } },
+    effect: { title: 'Happy Helper', desc: 'Shooing bugs in the gardens pays 1.5x.', room: { pestRewardMult: 1.5 } } },
 };
 export const STRAY_KEYS = Object.keys(STRAYS);
 for (const [k, st] of Object.entries(STRAYS)) {
@@ -314,45 +320,10 @@ for (const [k, st] of Object.entries(STRAYS)) {
 // (fraction of measured box). Rooms without a real layout yet are empty {}.
 export const PET_BASE = { w: 1376, h: 768 };
 export const PET_POSITIONS = {
-  1: {
-    george:        { x: 640, y: 611, w: 102, h: 114, flip: false, z: 0 },
-    tiger:         { x: 706, y: 655, w: 103, h: 135, flip: true, z: 1 },
-    koazy:         { x: 772, y: 630, w: 133, h: 76, flip: false, z: 2 },
-    martin:        { x: 838, y: 641, w: 112, h: 162, flip: false, z: 3 },
-    ebonyandivory: { x: 904, y: 630, w: 123, h: 77, flip: true, z: 4 },
-    cherry:        { x: 970, y: 683, w: 140, h: 78, flip: false, z: 5 },
-    aki:           { x: 1036, y: 598, w: 120, h: 140, flip: false, z: 6 },
-    oreo:          { x: 1102, y: 691, w: 140, h: 62, flip: true, z: 7 },
-    milk:          { x: 1168, y: 609, w: 86, h: 118, flip: false, z: 8 },
-    brownie:       { x: 1234, y: 660, w: 115, h: 125, flip: false, z: 9 },
-    storm:         { x: 1300, y: 591, w: 116, h: 155, flip: true, z: 10 },
-  },
-  2: {
-    george:        { x: 640, y: 611, w: 102, h: 114, flip: false, z: 0 },
-    tiger:         { x: 706, y: 655, w: 103, h: 135, flip: true, z: 1 },
-    koazy:         { x: 772, y: 630, w: 133, h: 76, flip: false, z: 2 },
-    martin:        { x: 838, y: 641, w: 112, h: 162, flip: false, z: 3 },
-    ebonyandivory: { x: 904, y: 630, w: 123, h: 77, flip: true, z: 4 },
-    cherry:        { x: 970, y: 683, w: 140, h: 78, flip: false, z: 5 },
-    aki:           { x: 1036, y: 598, w: 120, h: 140, flip: false, z: 6 },
-    oreo:          { x: 1102, y: 691, w: 140, h: 62, flip: true, z: 7 },
-    milk:          { x: 1168, y: 609, w: 86, h: 118, flip: false, z: 8 },
-    brownie:       { x: 1234, y: 660, w: 115, h: 125, flip: false, z: 9 },
-    storm:         { x: 1300, y: 591, w: 116, h: 155, flip: true, z: 10 },
-  },
-  3: {
-    george:        { x: 560, y: 611, w: 102, h: 114, flip: false, z: 0 },
-    tiger:         { x: 626, y: 655, w: 103, h: 135, flip: true, z: 1 },
-    koazy:         { x: 692, y: 630, w: 133, h: 76, flip: false, z: 2 },
-    martin:        { x: 758, y: 641, w: 112, h: 162, flip: false, z: 3 },
-    ebonyandivory: { x: 824, y: 630, w: 123, h: 77, flip: true, z: 4 },
-    cherry:        { x: 890, y: 683, w: 140, h: 78, flip: false, z: 5 },
-    aki:           { x: 956, y: 598, w: 120, h: 140, flip: false, z: 6 },
-    oreo:          { x: 1022, y: 691, w: 140, h: 62, flip: true, z: 7 },
-    milk:          { x: 1088, y: 609, w: 86, h: 118, flip: false, z: 8 },
-    brownie:       { x: 1154, y: 660, w: 115, h: 125, flip: false, z: 9 },
-    storm:         { x: 1220, y: 591, w: 116, h: 155, flip: true, z: 10 },
-  },
+  home: [[330, 690], [1230, 640], [440, 752], [1060, 750], [668, 716], [420, 636], [250, 640], [1180, 742], [980, 700], [1130, 668], [320, 752]],
+  1: [[980, 694], [860, 700], [1080, 748], [380, 748], [1240, 738], [970, 752], [480, 754], [560, 756], [1160, 716], [830, 757], [310, 716]],
+  2: [[640, 712], [980, 718], [1170, 742], [810, 746], [540, 752], [250, 706], [1070, 754], [900, 757], [700, 757], [1250, 716], [330, 756]],
+  3: [[500, 704], [860, 712], [690, 744], [1090, 746], [380, 700], [930, 756], [570, 754], [800, 756], [480, 752], [760, 664], [1190, 752]],
 };
 
 // Growth timers in milliseconds
@@ -415,7 +386,7 @@ export function formatDuration(ms) {
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (d > 0) return h ? `${d}d ${h}h` : `${d}d`;
+  if (d > 0) return `${d} ${d > 1 ? 'days' : 'day'}${h ? ` ${h}h` : ''}`;
   if (h > 0) return m ? `${h}h ${m}m` : `${h}h`;
   if (m > 0) return `${m}m`;
   return `${s}s`;
@@ -538,10 +509,10 @@ export const FLOWER_STAGE_SCALE = {
 // Pests keep arriving while you're gone, simulated for up to `maxPestMinutes`.
 export const CATCH_UP = {
   minAwayMs: 10 * 60 * 1000,
-  maxPestMinutes: 6 * 60,
+  maxPestMinutes: 45,
 };
 
-export const ROOM_NAMES = { 1: 'Greenhouse', 2: 'Balcony', 3: 'Sunroom' };
+export const ROOM_NAMES = { 1: 'Greenhouse', 2: 'Balcony', 3: 'Sunroom', 4: 'Green Door balcony', 5: 'Cream Arch sunroom', 6: 'Grand Suite greenhouse' };
 
 // ── Market trading ────────────────────────────────────────────────────────────
 // All 12 tradeable flowers, mapped to their trade-image key + a base value the
@@ -578,8 +549,9 @@ function seededRandom(seed) {
 }
 
 // Returns today's 6 market offers: [{ key, name, img, price }] — stable per day.
-export function getDailyTrades() {
-  const now = new Date();
+// owned: your picked flowers. If you have a rare one, the collector is there for it.
+export function getDailyTrades(owned = {}, when = Date.now()) {
+  const now = new Date(when);
   const daySeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
   const rand = seededRandom(daySeed);
 
@@ -592,6 +564,8 @@ export function getDailyTrades() {
   }
   const picks = keys.slice(0, 6);
   if (rand() < 0.4) picks[5] = RARE_KEYS[Math.floor(rand() * RARE_KEYS.length)];
+  const mine = RARE_KEYS.filter((k) => owned[k] > 0);
+  if (mine.length && !mine.includes(picks[5])) picks[5] = mine[daySeed % mine.length];
   return picks.map((key) => {
     const f = TRADE_FLOWERS[key];
     // Price varies ±40% around base value, rounded, min 1.
@@ -601,8 +575,15 @@ export function getDailyTrades() {
   });
 }
 
+// TEST KIT: true starts a new game with 50000 coins, ten of every flower and one seed of everything, so any screen can be
+// tried at once. It must be false in the game people download.
+export const TEST_KIT = false;
+export const START_COINS = 150;
+export const START_SEEDS = ['daisy', 'daisy', 'marigold'];
+
 export const INITIAL_PLAYER_STATE = {
-  coins: 50000,
+  coins: TEST_KIT ? 50000 : START_COINS,
+  newcomer: true,      // until the how-to card of the first visit is closed
   unlockedRooms: [1, 2, 3],
   currentRoom: 1,
   wallColor: { room1: 'white', room2: 'white', room3: 'white' },
@@ -613,10 +594,10 @@ export const INITIAL_PLAYER_STATE = {
   achievements: [],
   harvestCount: 0,
   // flowerKey → count, harvested flowers awaiting trade for coins.
-  // TEMP: seeded with test flowers (10 of each) so orders and trading are testable — the owner wants these kept for now.
-  harvestedFlowers: Object.fromEntries([...Object.keys(POTTED_FLOWERS), ...Object.keys(HANGING_PLANTS), ...Object.keys(RARE_PLANTS)].map((k) => [k, 10])),   // KEEP for testing: 10 of every flower, rare ones too
+  harvestedFlowers: !TEST_KIT ? {} : Object.fromEntries([...Object.keys(POTTED_FLOWERS), ...Object.keys(HANGING_PLANTS), ...Object.keys(RARE_PLANTS)].map((k) => [k, 10])), 
   ownedPaintings: [],
-  apartmentItems: {},  // aptId → [{ id, key, kind, x, y }] decor placed in each flat (x,y are fractions of the room picture)
+  wallpaper: {},       // room (see engine/homes roomKey) → wallpaper id; none = the paper it came with
+  apartmentItems: {},  // room (see engine/homes roomKey) → [{ id, key, kind, x, y, turn, scale }] decor placed in it (x,y are fractions of the room picture)
   favourites: [],            // nursery item ids you have hearted, e.g. 'p:12', 's:rose'
   ownedCans: ['blue'],       // watering cans you own (the red premium can is bought at the nursery)
   can: 'blue',               // the can in use
@@ -643,6 +624,15 @@ export const INITIAL_PLAYER_STATE = {
   lastStrayAt: null, // when the last stray arrived (null = none yet, the first comes straight away)
   petFound: {},      // adopted stray key -> customer who found it
   adventures: {},    // petKey -> { startedAt, endsAt, fed } while a pet is out exploring
+  pets: {},          // petKey -> { love, treats, day, muddyAt, cleanUntil, sprayUntil, gift, extra } (engine/care)
+  pantry: {},        // care item -> servings in your pet cupboard
+  tidyUntil: {},     // 'cat' | 'dog' -> time their corner stays fresh
+  store: {},         // furniture you own that is put away: decor key -> how many
+  ownedPapers: [],   // rolls of wallpaper you have bought
+  flats: {},         // flat -> { flat, blocks, walls, items } built square by square, like player.plot (engine/flats)
+  tenants: {},       // flat -> { who, since, paid, wish, wishDay } (engine/tenants)
+  goals: [],         // goals you have collected the present for (engine/goals)
+  waiting: [],       // seeds you were given while the bag was full
   petCare: {},       // petKey → time (ms) its food wears off; fed pets get a stronger perk
 };
 
@@ -690,10 +680,10 @@ export const RIBBON_KEYS = Object.keys(RIBBON_NAMES);
 // How well a made bouquet matches a customer's order: they ask for a flower, a paper and a
 // ribbon. Both right = a perfect order (tip x1.5), one right = the full tip, none right
 // = a small tip (x0.4). Older saved orders with no paper/ribbon count as matching.
-export function orderGrade(order, paper, ribbon) {
+export function orderGrade(order, paper, ribbon, bowOk = true) {
   // (an order for a paper that no longer exists, e.g. the old Fancy, counts as matching)
   const paperOk = !order?.paper || !BOUQUET_PAPERS[order.paper] || order.paper === paper;
-  const ribbonOk = !order?.ribbon || order.ribbon === ribbon;
+  const ribbonOk = !order?.ribbon || (order.ribbon === ribbon && bowOk !== false);      // the bow goes with the ribbon
   const hits = (paperOk ? 1 : 0) + (ribbonOk ? 1 : 0);
   const asked = (order?.paper && BOUQUET_PAPERS[order.paper] ? 1 : 0) + (order?.ribbon ? 1 : 0);
   const perfect = asked > 0 && hits === asked;
@@ -905,9 +895,9 @@ export function knownPetKeys(player) {
 
 // The apartment building: three floors, each flat bigger than the one below.
 export const APARTMENTS = {
-  1: { name: 'Little Green Door', floor: 'Ground floor', price: 300,  size: 'Cosy studio' },
-  2: { name: 'Cream Arch',        floor: 'First floor',  price: 900,  size: 'Two rooms' },
-  3: { name: 'Grand Suite',       floor: 'Top floor',    price: 2500, size: 'Three rooms and a balcony' },
+  1: { name: 'Little Green Door', floor: 'Ground floor', price: 300,  size: 'Two storeys to make your own, and a balcony garden' },
+  2: { name: 'Cream Arch',        floor: 'First floor',  price: 900,  size: 'Two wide storeys to make your own, and a sunroom garden' },
+  3: { name: 'Grand Suite',       floor: 'Top floor',    price: 2500, size: 'The widest, with a library, and a greenhouse garden' },
 };
 
 // Seed levels are switched off for now: every seed can be bought and planted from the start. (Customers still use the levels to decide what to ask for.)

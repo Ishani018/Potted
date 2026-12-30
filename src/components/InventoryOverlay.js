@@ -1,11 +1,13 @@
 import React from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text, Image, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 import { useLayout } from '../context/LayoutContext';
 import { useGame } from '../context/GameContext';
 import { SEED_IMAGES, POTTED_PLANT_IMAGES, SET_UI } from '../engine/assets';
-import { seedType } from '../constants/gameData';
+import { seedType, POTTED_FLOWERS, HANGING_PLANTS } from '../constants/gameData';
+import { useBack } from '../engine/back';
 
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 const COLS = 6;
 const SLOTS = 30;   // 6 x 5 slots, empty ones shown too
 
@@ -16,6 +18,7 @@ function seedImg(flowerKey) { return SEED_IMAGES[flowerKey] ?? POTTED_PLANT_IMAG
 // of them are dimmed and tapping one calls onBlocked(item).
 export default function InventoryOverlay({ onClose, onPick, roomTypes, onBlocked }) {
   const { state } = useGame();
+  useBack(true, onClose);
   const inventory = state.inventory ?? [];
   const { width: winW, height: winH } = useLayout();   // size against the game frame, not the browser window
 
@@ -45,12 +48,13 @@ export default function InventoryOverlay({ onClose, onPick, roomTypes, onBlocked
                 onPress={() => (fits ? onPick(item) : onBlocked && onBlocked(item))}
                 style={[styles.slot, { width: slot, height: slot }]}
               >
-                {item && <Image source={seedImg(item.flowerKey)} style={{ width: slot * 0.82, height: slot * 0.82, opacity: fits ? 1 : 0.35 }} resizeMode="contain" />}
+                {item && <Image source={seedImg(item.flowerKey)} style={{ width: slot * 0.7, height: slot * 0.64, opacity: fits ? 1 : 0.35 }} resizeMode="contain" />}
+                {item && <Text numberOfLines={1} style={{ fontFamily: SERIF, fontSize: Math.max(9.5, slot * 0.18), lineHeight: Math.max(12, slot * 0.24), color: '#4a2a10' }}>{POTTED_FLOWERS[item.flowerKey]?.name ?? HANGING_PLANTS[item.flowerKey]?.name}</Text>}
               </TouchableOpacity>
             );
           })}
         </ScrollView>
-        <Text style={styles.hint}>{inventory.length === 0 ? 'Your bag is empty. Buy seeds at the market.' : `${inventory.length} seed bag${inventory.length === 1 ? '' : 's'}`}</Text>
+        <Text style={styles.hint}>{inventory.length === 0 ? 'Your bag is empty. Buy seeds at the nursery.' : `${inventory.length} seed bag${inventory.length === 1 ? '' : 's'}`}</Text>
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -60,9 +64,9 @@ const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', zIndex: 9000 },
   panel: { backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 10 },
   titleRow: { alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  title: { fontFamily: SERIF, fontSize: 24, color: '#4a2a10', fontWeight: 'bold' },
+  title: { fontFamily: SERIF, fontSize: 22, color: '#4a2a10' },
   close: { position: 'absolute', right: -6, top: -2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  slot: { borderRadius: 10, backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', alignItems: 'center', justifyContent: 'center' },
-  hint: { fontFamily: SERIF, fontSize: 13, color: '#7a5030', textAlign: 'center', marginTop: 8 },
+  slot: { borderRadius: 10, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', alignItems: 'center', justifyContent: 'center' },
+  hint: { fontFamily: 'Nunito', fontSize: 11, color: '#7a5030', textAlign: 'center', marginTop: 8 },
 });

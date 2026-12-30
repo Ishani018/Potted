@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import PlateImage from './PlateImage';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { SET_UI } from '../engine/assets';
+import React from 'react';
+import PaintedButton from './PaintedButton';
+import { Text, Image, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 
 // Shared pixel-art look, matching the trading board / map signs:
 // Press Start 2P text (white fill, black outline) on warm wood + cream panels.
-export const PIXEL_FONT = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });   // the game's one soft serif (the old pixel font is retired)
+export const PIXEL_FONT = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });   // the game's one soft serif (the old pixel font is retired)
 
 export const COLORS = {
   wood: '#a46122',
@@ -20,7 +20,7 @@ export const COLORS = {
 
 export const pixelText = (size = 12, color = '#4a2a10') => ({
   fontFamily: PIXEL_FONT,
-  fontSize: Math.round(size * 1.5),
+  fontSize: Math.round(size * 1.25),
   color,
   fontWeight: 'bold',
 });
@@ -38,27 +38,10 @@ export function PixelPanel({ style, children }) {
   );
 }
 
-// A button drawn on the UI sheet's blank plates. tone: 'green' (main action) | 'wood' (cream, secondary) | 'red' (careful).
+// tone: 'green' (main action) | 'wood' (cream, secondary) | 'red' (careful).
 export function PixelButton({ label, onPress, tone = 'green', disabled, style, size = 11, scale = 1 }) {
-  const plate = tone === 'red' ? 'btnRed' : tone === 'wood' ? 'btnCream' : 'btnGreen';
-  const art = SET_UI[plate];
-  const H = Math.round(Math.max(34, size * 3.1) * scale);
-  const [bw, setBw] = useState(0);
-  const dark = true;
-  return (
-    <TouchableOpacity
-      onLayout={(e) => setBw(Math.round(e.nativeEvent.layout.width))}
-      activeOpacity={0.8}
-      onPress={onPress}
-      disabled={disabled}
-      style={[{ height: H, minWidth: Math.round(H * 2.2), alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, disabled && { opacity: 0.55 }, style]}
-    >
-      <PlateImage w={bw || H * 2.65} h={H} />
-      <View style={{ paddingHorizontal: 22 }}>
-        <Text style={[styles.label, { fontSize: Math.round(Math.max(13, size * 1.45 * Math.max(0.85, scale))), color: dark ? '#4a2a10' : '#fff3d0' }]} numberOfLines={1}>{label}</Text>
-      </View>
-    </TouchableOpacity>
-  );
+  return <PaintedButton label={label} onPress={onPress} disabled={disabled} tone={tone === 'red' ? 'rose' : tone === 'wood' ? 'cream' : 'green'}
+    h={Math.round(Math.max(36, size * 3.3) * scale)} fontSize={Math.round(Math.max(12, size * 1.25 * Math.max(0.85, scale)))} style={[{ alignSelf: 'auto', flexShrink: 0 }, style]} />;
 }
 
 // Bottom-centre toast in the same style.
@@ -72,7 +55,7 @@ export function PixelToast({ message }) {
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: PIXEL_FONT, fontWeight: 'bold', textAlign: 'center' },
+  label: { fontFamily: PIXEL_FONT, textAlign: 'center' },
   panel: { backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18 },
   panelInner: { padding: 14 },
   toast: {

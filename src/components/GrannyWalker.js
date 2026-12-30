@@ -1,21 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, TouchableOpacity } from 'react-native';
+import { Image, Text, TouchableOpacity, View } from 'react-native';
+import { PIXEL_FONT } from './Pixel';
 import { GRANNY } from '../engine/assets';
 import Bubble from './Bubble';
 
-// Granny Mae strolls up and down the street on the map, forever. Coordinates are the map picture's base pixels (1376x768);
+// Granny Mae strolls through the town on the map, forever. Coordinates are pixels of the town picture (1670x941);
 // `k` converts them to screen pixels. Tap her and she stops to say something.
-// The street map (1376x768 base px): nodes are corners and junctions on the cobbles, edges are the roads between them.
-// Granny picks a road at each junction, so she can head up to the florist, down the left turn before the nursery,
-// or across to the market.
+// She keeps to the shop pavement, then goes round the bend and up the cobbles toward the far market.
 const NODES = {
-  A: [296, 566],   // bottom-left end of the shop pavement
-  B: [454, 507],   // in front of the nursery
-  C: [605, 439],   // outside the pet shop
-  D: [743, 375],   // outside the florist
-  E: [853, 331],   // the corner where the pavement bends
-  F: [963, 218],   // round the bend, onto the cobbles
-  G: [1025, 130],  // up the street towards the top-right market
+  A: [420, 660], B: [551, 592], C: [734, 508], D: [902, 430], E: [1040, 362], F: [1169, 265], G: [1244, 158],
 };
 const EDGES = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F'], ['F', 'G']];
 const nbrs = (n) => EDGES.filter((e) => e.includes(n)).map((e) => (e[0] === n ? e[1] : e[0]));
@@ -63,7 +56,7 @@ export default function GrannyWalker({ k, z = 8, onOpen, flag }) {
 
   const x = s.x, y = s.y;
   const talking = s.talk >= 0;
-  const depth = 0.7 + 0.5 * ((y - 285) / (735 - 285));        // lower on the map = closer = bigger
+  const depth = 0.98;                                         // the town is drawn from high above: everything keeps its size
   const up = s.dy < -0.08;                                     // heading up the screen, away from us
   const faceLeft = s.dx < 0;
   let n, flip = false;
@@ -71,7 +64,7 @@ export default function GrannyWalker({ k, z = 8, onOpen, flag }) {
   else if (up) n = WALK_BACK[s.frame % WALK_BACK.length];
   else { n = WALK_FRONT[s.frame % WALK_FRONT.length]; flip = faceLeft; }   // walking towards us, facing the way she goes
   const f = GRANNY[n];
-  const H = 118 * depth * k, w = H * f.w / f.h;
+  const H = 64 * depth * k, w = H * f.w / f.h;
   const left = x * k - w / 2, top = y * k - H;
 
   // tapping Granny opens her herbalist menu (today's balm, herb swaps); she waits while it is open
@@ -79,12 +72,17 @@ export default function GrannyWalker({ k, z = 8, onOpen, flag }) {
 
   return (
     <>
-      <TouchableOpacity activeOpacity={1} onPress={poke} style={{ position: 'absolute', left, top, width: w, height: H, zIndex: z }}>
+      <TouchableOpacity activeOpacity={1} onPress={poke} hitSlop={{ top: 14, bottom: 8, left: 16, right: 16 }} style={{ position: 'absolute', left, top, width: w, height: H, zIndex: z }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.08, top: H * 0.92, width: w * 0.84, height: H * 0.11, borderRadius: w, backgroundColor: 'rgba(30,18,26,0.42)' }} />
         {/* all frames stay mounted; only the current one is visible, so nothing reloads between steps (no flicker) */}
         {USED.map((i) => <FrameImg key={i} src={GRANNY[i].src} w={w} h={H} show={i === n} flip={flip} />)}
       </TouchableOpacity>
-      {flag && !talking && <Bubble width={Math.max(60, 70 * k)} text="!" style={{ left: left + w / 2 - 30 * k, top: top - 40 * k, zIndex: 60 }} />}
-      {talking && <Bubble width={Math.max(230, 260 * k * 1.1)} text={LINES[s.talk]} style={{ left: Math.max(6, Math.min(x * k - 120, 1376 * k - 250)), top: Math.max(6, top - 80 * k - 40), zIndex: 60 }} />}
+      {flag && !talking && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: left + w / 2 - 11, top: top - 25, width: 22, height: 22, borderRadius: 11, backgroundColor: '#fbecc8', borderWidth: 2, borderColor: '#8a5a2a', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
+          <Text style={{ fontFamily: PIXEL_FONT, fontSize: 14, lineHeight: 18, color: '#b0532f' }}>!</Text>
+        </View>
+      )}
+      {talking && <Bubble width={Math.max(230, 260 * k * 1.1)} text={LINES[s.talk]} style={{ left: x * k - Math.max(230, 260 * k * 1.1) * 0.78, top: top - Math.max(230, 260 * k * 1.1) * 0.414 - 4, zIndex: 60 }} />}
     </>
   );
 }

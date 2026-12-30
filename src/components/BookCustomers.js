@@ -53,11 +53,11 @@ export default function BookCustomers({ tab, setTab }) {
       right={(
         <ScrollView style={b.pageInner} contentContainerStyle={b.detail} showsVerticalScrollIndicator={false}>
           <Portrait customerKey={selected} size={84} silhouette={!rec} />
-          <Text style={[b.name, { marginTop: 5 }]}>{rec ? c.name : '???'}</Text>
+          <Text style={[b.name, { marginTop: 5 }]}>{rec ? c.name : 'Not met yet'}</Text>
           {rec ? (
             <>
               <Text style={b.blurb}>{c.bio}</Text>
-              <Text style={b.label}>LIKES</Text>
+              <Text style={b.label}>Likes</Text>
               <View style={s.likes}>
                 {c.likes.map((f) => (
                   <View key={f} style={s.like}>
@@ -66,14 +66,14 @@ export default function BookCustomers({ tab, setTab }) {
                   </View>
                 ))}
               </View>
-              <Text style={b.sub}>Served {rec.served}× · first visit {new Date(rec.firstAt).toLocaleDateString()}</Text>
-              <Text style={[b.tagline, { color: visitColor }]}>✦ {visit}</Text>
+              <Text style={b.sub}>Served {rec.served}×, first visit {new Date(rec.firstAt).toLocaleDateString()}</Text>
+              <Text style={[b.tagline, { color: visitColor }]}>{visit}</Text>
             </>
           ) : (
             <>
               <Text style={b.note}>You haven't met this customer yet.</Text>
               <Text style={b.sub}>Keep serving the florist's visitors each day and they will drop by.</Text>
-              <Text style={[b.tagline, { color: visitColor }]}>✦ {visit}</Text>
+              <Text style={[b.tagline, { color: visitColor }]}>{visit}</Text>
             </>
           )}
         </ScrollView>
@@ -84,8 +84,8 @@ export default function BookCustomers({ tab, setTab }) {
 
 const s = StyleSheet.create({
   card: { width: '31%', paddingHorizontal: 2 },
-  likes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginBottom: 4 },
+  likes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
   like: { alignItems: 'center', width: 58 },
   likeImg: { width: 30, height: 30 },
-  likeTxt: { fontFamily: BODY, color: INK, fontSize: 12, marginTop: 1 },
+  likeTxt: { fontFamily: BODY, color: INK, fontSize: 10.5, marginTop: 1 },
 });

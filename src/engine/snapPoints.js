@@ -1,4 +1,5 @@
 import { projectPoint, projectSize } from './project';
+import { GARDEN_BASE } from './gardens';
 
 // Base resolution the snap coordinates were designed against
 const BASE_W = 1376;
@@ -13,80 +14,89 @@ export function scalePoint(rawX, rawY, screenWidth, screenHeight) {
 
 // Returns array of { id, x, y } for the given room and type, projected to screen
 export function getSnapPoints(room, type, screenWidth, screenHeight) {
-  const raw = RAW_SNAP_POINTS[room]?.[type] ?? [];
+  const raw = rawPoints(room, type);
   return raw.map((pt) => {
     const p = projectPoint(pt.x, pt.y, screenWidth, screenHeight);
-    return { id: pt.id, x: p.x, y: p.y, wire: pt.wire ? projectSize(pt.wire, screenWidth, screenHeight) : 0 };
+    return { id: pt.id, x: p.x, y: p.y, wire: pt.wire ? projectSize(pt.wire, screenWidth, screenHeight) : 0,
+      ...(type === 'hanging' ? { hookY: p.y, unit: projectSize(1, screenWidth, screenHeight), up: Math.min(0, 9 - (pt.wire || 0)), down: LOWEST[GARDEN_BASE[room] ?? room] - pt.y } : null) };
   });
+}
+
+// How low a hanging pot may hang in each garden (the top of the pot, in base pixels).
+const LOWEST = { 2: 300, 3: 180 };
+
+// Where a pot hangs: its hook, plus the extra wire (`drop`, in base pixels; negative = pulled up higher) that its slot remembers.
+export function hungPoint(pt, drop = 0) {
+  const d = Math.max(pt.up, Math.min(pt.down, drop || 0));
+  return { ...pt, y: pt.hookY + d * pt.unit, wire: pt.wire + d * pt.unit, drop: Math.round(d) };
+}
+// The hook nearest to a finger, with the pot hanging at the finger's height.
+export function hangOn(hooks, x, y, reach = Infinity) {
+  let best = null;
+  for (const pt of hooks) if (!best || Math.abs(pt.x - x) < Math.abs(best.x - x)) best = pt;
+  if (!best || Math.abs(best.x - x) > reach) return null;
+  return hungPoint(best, (y - best.hookY) / best.unit);
+}
+
+// A flat's garden uses the places of the garden it is laid out like, under its own ids: r1_p3 becomes r6_p3.
+function rawPoints(room, type) {
+  const base = GARDEN_BASE[room] ?? room, pts = RAW_SNAP_POINTS[base]?.[type] ?? [];
+  return base === room ? pts : pts.map((pt) => ({ ...pt, id: pt.id.replace(/^r\d/, `r${room}`) }));
 }
 
 // Raw snap coordinates — anchor: bottom-center for pots, top-center for hanging
 const RAW_SNAP_POINTS = {
   1: {
-    // the greenhouse: four pots spread along the window ledge, five on the long bench (even spacing so plants never overlap)
+    // the greenhouse: five pots along the planting bench under the windows, two on each low bench in front
     potted: [
-      { id: 'r1_p1', x: 250, y: 317 },
-      { id: 'r1_p2', x: 490, y: 317 },
-      { id: 'r1_p3', x: 730, y: 317 },
-      { id: 'r1_p4', x: 970, y: 317 },
-      { id: 'r1_p5', x: 205, y: 441 },
-      { id: 'r1_p6', x: 440, y: 441 },
-      { id: 'r1_p7', x: 675, y: 441 },
-      { id: 'r1_p8', x: 910, y: 441 },
-      { id: 'r1_p9', x: 1145, y: 441 },
+      { id: 'r1_p1', x: 235, y: 416 },
+      { id: 'r1_p2', x: 462, y: 416 },
+      { id: 'r1_p3', x: 688, y: 416 },
+      { id: 'r1_p4', x: 914, y: 416 },
+      { id: 'r1_p5', x: 1141, y: 416 },
+      { id: 'r1_p6', x: 200, y: 562 },
+      { id: 'r1_p7', x: 402, y: 562 },
+      { id: 'r1_p8', x: 974, y: 562 },
+      { id: 'r1_p9', x: 1176, y: 562 },
     ],
     hanging: [],
   },
   2: {
-    // the balcony: four pots hang from the painted hooks (y 100) and four straight from the rod (y 66)
+    // the balcony: iron hooks under the pergola, in turn on the far beam (hanging low) and the near beam (hanging high)
     potted: [],
     hanging: [
-      { id: 'r2_h1', x: 329, y: 92, wire: 17 },
-      { id: 'r2_h2', x: 445, y: 110 },
-      { id: 'r2_h3', x: 578, y: 110 },
-      { id: 'r2_h4', x: 695, y: 92, wire: 17 },
-      { id: 'r2_h5', x: 813, y: 110 },
-      { id: 'r2_h6', x: 905, y: 92, wire: 17 },
-      { id: 'r2_h7', x: 1000, y: 110 },
-      { id: 'r2_h8', x: 1103, y: 92, wire: 17 },
+      { id: 'r2_h1', x: 326, y: 196, wire: 78 },
+      { id: 'r2_h2', x: 387, y: 84, wire: 26 },
+      { id: 'r2_h3', x: 516, y: 196, wire: 78 },
+      { id: 'r2_h4', x: 645, y: 84, wire: 26 },
+      { id: 'r2_h5', x: 774, y: 196, wire: 78 },
+      { id: 'r2_h6', x: 903, y: 84, wire: 26 },
+      { id: 'r2_h7', x: 1032, y: 196, wire: 78 },
+      { id: 'r2_h8', x: 1161, y: 84, wire: 26 },
     ],
   },
   3: {
-    // the sunroom: eight pots along the sill, twelve on the stone floor (against the walls), four hooks on the rod
+    // the sunroom: five pots along the sill, four on each plant stand, four baskets on the beam
     potted: [
-      { id: 'r3_p1', x: 346, y: 467 },
-      { id: 'r3_p2', x: 449, y: 467 },
-      { id: 'r3_p3', x: 551, y: 467 },
-      { id: 'r3_p4', x: 654, y: 467 },
-      { id: 'r3_p5', x: 757, y: 467 },
-      { id: 'r3_p6', x: 860, y: 467 },
-      { id: 'r3_p7', x: 963, y: 467 },
-      { id: 'r3_p8', x: 1066, y: 467 },
-      // the floor pots stand against the walls: eight along the foot of the back wall, two beside the door, two by the right windows
-      { id: 'r3_p9', x: 330, y: 612 },
-      { id: 'r3_p10', x: 433, y: 612 },
-      { id: 'r3_p11', x: 536, y: 612 },
-      { id: 'r3_p12', x: 639, y: 612 },
-      { id: 'r3_p13', x: 742, y: 612 },
-      { id: 'r3_p14', x: 845, y: 612 },
-      { id: 'r3_p15', x: 948, y: 612 },
-      { id: 'r3_p16', x: 1051, y: 612 },
-      { id: 'r3_p17', x: 262, y: 676 },
-      { id: 'r3_p18', x: 238, y: 748 },
-      { id: 'r3_p19', x: 1148, y: 680 },
-      { id: 'r3_p20', x: 1192, y: 750 },
+      { id: 'r3_p1', x: 344, y: 415 },
+      { id: 'r3_p2', x: 516, y: 397 },
+      { id: 'r3_p3', x: 688, y: 397 },
+      { id: 'r3_p4', x: 860, y: 397 },
+      { id: 'r3_p5', x: 1032, y: 415 },
+      { id: 'r3_p6', x: 98, y: 432 },
+      { id: 'r3_p7', x: 216, y: 432 },
+      { id: 'r3_p8', x: 98, y: 606 },
+      { id: 'r3_p9', x: 216, y: 606 },
+      { id: 'r3_p10', x: 1160, y: 432 },
+      { id: 'r3_p11', x: 1278, y: 432 },
+      { id: 'r3_p12', x: 1160, y: 606 },
+      { id: 'r3_p13', x: 1278, y: 606 },
     ],
     hanging: [
-      // from the rings on the inner rod
-      { id: 'r3_h1', x: 575, y: 135 },
-      { id: 'r3_h2', x: 695, y: 135 },
-      { id: 'r3_h3', x: 815, y: 135 },
-      { id: 'r3_h4', x: 935, y: 135 },
-      // straight from the back rod
-      { id: 'r3_h5', x: 420, y: 112, wire: 18 },
-      { id: 'r3_h6', x: 500, y: 112, wire: 18 },
-      { id: 'r3_h7', x: 1020, y: 112, wire: 18 },
-      { id: 'r3_h8', x: 1100, y: 112, wire: 18 },
+      { id: 'r3_h1', x: 430, y: 96, wire: 9 },
+      { id: 'r3_h2', x: 602, y: 96, wire: 9 },
+      { id: 'r3_h3', x: 774, y: 96, wire: 9 },
+      { id: 'r3_h4', x: 946, y: 96, wire: 9 },
     ],
   },
 };
@@ -99,13 +109,14 @@ const RAW_SNAP_POINTS = {
 // y = 280  → upper area.           Increase to move down.
 // ──────────────────────────────────────────────────────────────────────────────
 // ──────────────────────────────────────────────────────────────────────────────
-// WATERING CAN rest positions (anchor: center of can image)
+// WATERING CAN rest positions (anchor: the middle of the can's foot)
 // Increase x to move right, increase y to move down.
 // ──────────────────────────────────────────────────────────────────────────────
 export const WATERING_CAN_POSITIONS = {
-  1: { x: 1029, y: 677 },   // greenhouse: on the floor by the bench
-  2: { x: 1144, y: 384 },  // balcony: on the rail
-  3: { x: 1169, y: 428 },   // sunroom: at the end of the sill
+  // every garden has one low stool for it: this is where its foot stands on the seat
+  1: { x: 688, y: 672 },
+  2: { x: 396, y: 633 },
+  3: { x: 977, y: 601 }
 };
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -115,6 +126,32 @@ export const WATERING_CAN_POSITIONS = {
 //   Front row (slots 4-6): lower & nudged right so bags interlock like a pile.
 // y = floor level (increase to move DOWN). x = horizontal (increase to move RIGHT).
 // ──────────────────────────────────────────────────────────────────────────────
+// The rooms were rearranged, so an older save can hold pots on places that are gone.
+// Move those to a free place that takes the same kind of pot; if there is none, the plant's seed goes back in the bag.
+export function rehomePots(slots = {}, inventory = []) {
+  const places = { potted: [], hanging: [] };
+  for (const room of [1, 2, 3]) {
+    for (const type of ['potted', 'hanging']) {
+      for (const pt of RAW_SNAP_POINTS[room]?.[type] ?? []) places[type].push({ id: pt.id, room });
+    }
+  }
+  const known = new Set([...places.potted, ...places.hanging].map((p) => p.id));
+  for (const room of [4, 5, 6]) for (const type of ['potted', 'hanging']) for (const pt of rawPoints(room, type)) known.add(pt.id);
+  const lost = Object.keys(slots).filter((id) => /^r[1-6]_[ph]\d+$/.test(id) && !known.has(id));
+  if (!lost.length) return { slots, inventory };
+  const next = { ...slots }, bag = [...inventory];
+  for (const id of lost) {
+    const slot = next[id];
+    delete next[id];
+    if (!slot?.hasPot && !slot?.flowerKey) continue;
+    const type = id.includes('_h') ? 'hanging' : 'potted';
+    const free = places[type].filter((p) => !next[p.id]?.hasPot && !next[p.id]?.flowerKey).sort((a, b) => (b.room === slot.room) - (a.room === slot.room))[0];
+    if (free) next[free.id] = { ...slot, slotId: free.id, room: free.room };
+    else if (slot.flowerKey) bag.push({ id: `inv_back_${id}`, flowerKey: slot.flowerKey });
+  }
+  return { slots: next, inventory: bag };
+}
+
 export const FLOOR_SILL_POINTS = {
   2: [
     { id: 'r2_sill_1', x: 370, y: 661 },

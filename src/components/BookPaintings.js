@@ -42,7 +42,6 @@ export default function BookPaintings({ tab, setTab }) {
                   <TileFrame state={k === selected ? 'selected' : mine ? 'found' : 'empty'} />
                   <View style={b.tileArt}>
                     <Image source={PAINTING_IMAGES[k]} style={[s.tileImg, !mine && b.silhouette]} resizeMode="contain" />
-                    {!mine && <Text style={b.tileQ}>?</Text>}
                     {hung === k && <Text style={s.hungStar}>✦</Text>}
                   </View>
                 </TouchableOpacity>
@@ -55,13 +54,12 @@ export default function BookPaintings({ tab, setTab }) {
         <ScrollView style={b.pageInner} contentContainerStyle={b.detail} showsVerticalScrollIndicator={false}>
           <View style={[s.frameBox, !has && s.frameBoxLocked]}>
             <Image source={PAINTING_IMAGES[selected]} style={[s.big, !has && b.silhouette]} resizeMode="contain" />
-            {!has && <Text style={[b.tileQ, { fontSize: 22 }]}>?</Text>}
           </View>
-          <Text style={[b.name, { marginTop: 6 }]}>{has ? p.name : '???'}</Text>
+          <Text style={[b.name, { marginTop: 6 }]}>{has ? p.name : 'Not collected yet'}</Text>
 
           {has ? (
             <>
-              <Text style={[b.tagline, { color: isHung ? '#3f7a2e' : '#8a6a40' }]}>{isHung ? '✦ Hanging on the Balcony' : 'In your collection'}</Text>
+              <Text style={[b.tagline, { color: isHung ? '#3f7a2e' : '#8a6a40' }]}>{isHung ? 'Hanging on the Balcony' : 'In your collection'}</Text>
               {isHung ? (
                 <BookButton label="Take it down" onPress={() => frame(null)} />
               ) : (
@@ -70,7 +68,7 @@ export default function BookPaintings({ tab, setTab }) {
               <Text style={[b.note, { marginTop: 6 }]}>The Balcony has one photo frame. Hanging a painting replaces the one that's there.</Text>
             </>
           ) : (
-            <Text style={b.note}>Not in your collection yet. Buy it at the gallery for {p.price} coins.</Text>
+            <Text style={b.note}>Not in your collection yet. Buy it at the café for {p.price} coins.</Text>
           )}
         </ScrollView>
       )}
@@ -84,8 +82,8 @@ const s = StyleSheet.create({
   hungStar: { position: 'absolute', right: 2, top: -1, fontSize: 11, color: '#e0a830' },
   frameBox: {
     width: 136, height: 118, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#fbf0cf', borderWidth: 3, borderColor: '#a8703a', borderRadius: 6,
+    backgroundColor: '#fbf0cf', borderRadius: 4,
   },
-  frameBoxLocked: { backgroundColor: '#e6d6b0', borderColor: '#c9a86a' },
+  frameBoxLocked: { backgroundColor: '#efe0ba' },
   big: { width: 120, height: 102 },
 });

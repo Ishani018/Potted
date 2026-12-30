@@ -155,3 +155,16 @@ assets/fonts/*
 !marketing/instagram/
 !marketing/instagram/potted/
 !marketing/instagram/potted/*.png
+
+# Everything the game loads is kept with the repo, whatever its folder or file type
+!assets/**
+.DS_Store
+# The store pictures and the marketing kit
+!release/store/**
+!potted_marketing_kit/**
+# Working files that stay on this computer
+art_originals/
+release/previews/
+release/map-reference/
+potted_marketing/
+potted_marketing_/

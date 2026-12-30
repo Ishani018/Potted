@@ -1,156 +1,95 @@
-import React, { useState } from 'react';
-import { View, Text, Image, Pressable, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { View, Text, Image, Pressable, ScrollView, TouchableOpacity, Animated, Easing, StyleSheet } from 'react-native';
 import { useGame } from '../context/GameContext';
-import { PETFOOD_BG, PETFOOD_IMAGES, PET_IMAGES } from '../engine/assets';
-import {
-  PETS, PET_FOOD, PET_SPECIES, FED_BOOST, FED_MAX_HOURS, formatDuration,
-} from '../constants/gameData';
-import { isFed } from '../engine/petEffects';
+import { PETFOOD_BG, PETFOOD_IMAGES, PET_IMAGES, GROUND_SHADOW } from '../engine/assets';
+import { PETS, PET_FOOD } from '../constants/gameData';
+import { SERVINGS, WHAT, suits } from '../engine/care';
+import { SFX } from '../engine/assets';
+import { playSfx } from '../engine/audio';
+import Sheet, { T, Coins, SOFT } from '../components/Sheet';
+import CoinHUD from '../components/CoinHUD';
 import ScreenHud from '../components/ScreenHud';
 import InventoryOverlay from '../components/InventoryOverlay';
-import { PixelText, PixelPanel, PixelButton, COLORS } from '../components/Pixel';
-import PetTag from '../components/PetTag';
-import { BOOK_STAMP } from '../engine/assets';
+import PaintedButton from '../components/PaintedButton';
+import MapTag from '../components/MapTag';
+import { PANTRY } from '../engine/pantryArt';
 
-// The pet food aisle: the stocked fridge is painted into aisle.png (1676×939,
-// stretched to the screen like the pet shop). Invisible hotspots sit over each
-// product; hovering one outlines it, tapping opens a small card: pick a pet and it
-// eats right away; litter and pads look after every pet of that kind at once.
-const BG_W = 1676;
-const BG_H = 939;
-// [item, x0, y0, x1, y1] in aisle.png pixels. Where the art shows the same product
-// in several places, each one opens the same item.
-const SPOTS = [
-  ['dogfood', 452, 296, 566, 440],
-  ['catfood', 580, 296, 690, 440],
-  ['puppyfood', 700, 296, 812, 440],
-  ['kittenfood', 826, 296, 940, 440],
-  ['grainfree', 953, 296, 1068, 440],
-  ['seniorcare', 1080, 296, 1198, 440],
-  ['wetcat', 1225, 330, 1375, 438],
-  ['wetdog', 1378, 330, 1457, 438],
-  ['treats', 1470, 314, 1562, 438],
-  ['biscuits', 465, 466, 575, 596],
-  ['treats', 585, 466, 695, 596],
-  ['training', 725, 464, 832, 598],
-  ['dental', 845, 464, 952, 598],
-  ['catlitter', 975, 462, 1105, 598],
-  ['puppypads', 1112, 462, 1245, 598],
-  ['deodoriser', 1315, 455, 1387, 598],
-  ['shampoo', 1412, 455, 1488, 598],
-  ['wetdog', 455, 618, 537, 722],
-  ['wetcat', 538, 618, 620, 722],
-  ['wetcat', 624, 618, 706, 722],
-  ['wipes', 714, 626, 946, 722],
-  ['catfood', 965, 618, 1065, 725],
-  ['kittenfood', 1070, 615, 1165, 725],
-  ['grainfree', 1168, 618, 1265, 725],
-  ['biscuits', 1272, 622, 1370, 724],
-  ['biscuits', 1372, 622, 1468, 724],
-  ['biscuits', 1470, 622, 1562, 724],
-];
+// The pet food pantry: an empty dresser in the picture, and every sack, jar and tin standing on it as its own object
+// (pantryArt.js). Tap one to see what it is for and buy it for your cupboard.
+const BG_W = 1376, BG_H = 768;
+const ARCH = { x0: 60, y0: 200, x1: 280, y1: 700 };
 
-const KIND_LABEL = { dog: 'dogs', cat: 'cats', any: 'any pet' };
-const SINGULAR = { dog: 'dog', cat: 'cat', any: 'pet' };
+// Short names, lettered in cream on the painted shelf fronts. The sheet shows the full name.
+const SHELF_NAME = {
+  wetdog: 'Dog Tins', wetcat: 'Cat Tins', training: 'Treats', dental: 'Chews',
+  catlitter: 'Litter', puppypads: 'Puppy Pads', wipes: 'Wipes', deodoriser: 'Spray', shampoo: 'Shampoo',
+};
 
-const eligible = (item, ownedPets) => ownedPets.filter(
-  (k) => PETS[k] && (item.for === 'any' || PET_SPECIES[k] === item.for),
-);
+const HEAD = 'PottedSerif';
 
-// Card text in the same soft serif as the other painted pop-ups (the pixel font was hard to read here).
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
-function T({ size = 8, color = '#5a3410', style, children }) {
-  const fs = Math.round(size * 1.9);
-  return <Text style={[{ fontFamily: SERIF, fontSize: fs, lineHeight: Math.round(fs * 1.2), color }, style]}>{children}</Text>;
+// A packet up close: what it is for, buying it for the cupboard, and which of your pets could use it now.
+function FoodSheet({ item, onClose, onPet }) {
+  const { state, dispatch } = useGame(), p = state.player;
+  const have = p.pantry?.[item.key] ?? 0, can = p.coins >= item.price, room = have + SERVINGS[item.key] <= 40;
+  const pets = (p.ownedPets ?? []).filter((k) => suits(item, k));
+  return (
+    <Sheet title={item.name} width={480} onClose={onClose}>
+      <View style={styles.row}>
+        <Image source={PETFOOD_IMAGES[item.key]} style={styles.big} resizeMode="contain" />
+        <View style={{ flex: 1, gap: 4 }}>
+          <T size={14.5} body color={SOFT}>{WHAT[item.key]}</T>
+          <T size={14}>{`${SERVINGS[item.key]} in a packet. ${have ? `You have ${have} at home.` : 'None at home yet.'}`}</T>
+        </View>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <Coins n={item.price} size={19} color={can ? '#8a5a10' : '#b04a2a'} />
+          <PaintedButton label={!room ? 'Cupboard full' : 'Buy'} tone="green" h={36} fontSize={15} disabled={!can || !room} onPress={() => { dispatch({ type: 'BUY_CARE', itemKey: item.key }); playSfx(SFX.coin, 0.8); }} style={{ width: 110 }} />
+        </View>
+      </View>
+      <T size={13.5} color={SOFT} style={{ textAlign: 'center', marginTop: 12 }}>{pets.length ? (have ? 'Who would like some?' : 'For your pets') : `You do not have a ${item.for === 'any' ? 'pet' : item.for} yet.`}</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, flexGrow: 1, justifyContent: 'center' }}>
+        {pets.map((k) => (
+          <TouchableOpacity key={k} accessibilityLabel={PETS[k].name} disabled={!have} style={styles.pet} onPress={() => onPet(k)} activeOpacity={0.8}>
+            <Image source={PET_IMAGES[k]} style={styles.petImg} resizeMode="contain" />
+            <T size={13} lines={1}>{p.petNames?.[k] ?? PETS[k].name}</T>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </Sheet>
+  );
 }
 
-function FoodCard({ item, onClose }) {
-  const { state, dispatch } = useGame();
-  const coins = state.player.coins;
-  const owned = state.player.ownedPets ?? [];
-  const names = state.player.petNames ?? {};
-  const pets = eligible(item, owned);
-  const canAfford = coins >= item.price;
-  const now = Date.now();
-  const [done, setDone] = useState(null);
-
-  const feed = (petKey) => {
-    dispatch({ type: 'FEED_PET', itemKey: item.key, petKey, now: Date.now() });
-    setDone(item.scope === 'species' ? `All your ${KIND_LABEL[item.for]} are happy!` : `${names[petKey] ?? PETS[petKey].name} is happy!`);
+// One product on its shelf. It hops when you touch it; its name is lettered on the shelf edge below it.
+function Product({ p, item, sw, sh, onPress }) {
+  const a = useRef(new Animated.Value(0)).current;
+  const u = sw / BG_W, v = sh / BG_H, w = p.w * u, h = p.h * u;
+  const hop = () => {
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    onPress();
   };
-
   return (
-    <Pressable style={styles.overlay} onPress={onClose}>
-      <Pressable onPress={() => {}}>
-        <PixelPanel cream style={styles.card}>
-          <View style={styles.head}>
-            <Image source={PETFOOD_IMAGES[item.key]} style={styles.big} resizeMode="contain" />
-            <View style={{ flex: 1, gap: 6 }}>
-              <T size={11} color="#5a3410" style={styles.dark}>{item.name}</T>
-              <T size={7} color="#8a5a24" style={[styles.dark, { lineHeight: 12 }]}>
-                {`For ${KIND_LABEL[item.for]}. ${item.scope === 'species' ? 'Keeps all of them' : 'Keeps one pet'} happy for ${item.hours}h.`}
-              </T>
-              <T size={7} color="#3f7a2e" style={[styles.dark, { lineHeight: 12 }]}>
-                {`A happy pet's perk is ${FED_BOOST}x as strong.`}
-              </T>
-              <T size={9} color="#a8700a" style={styles.dark}>{`${item.price} coins`}</T>
-            </View>
-          </View>
-
-          {done ? (
-            <View style={styles.doneRow}>
-              <Image source={BOOK_STAMP} style={styles.stamp} resizeMode="contain" />
-              <T size={8} color="#3f7a2e" style={[styles.dark, { flex: 1 }]}>{done}</T>
-            </View>
-          ) : pets.length === 0 ? (
-            <T size={8} color="#8a5a24" style={[styles.dark, styles.msg]}>
-              {`You need a ${SINGULAR[item.for]} first. Adopt one at the pet shop!`}
-            </T>
-          ) : item.scope === 'species' ? (
-            <View style={styles.msg}>
-              <PixelButton
-                label={`USE FOR ${pets.length} ${pets.length === 1 ? SINGULAR[item.for].toUpperCase() : KIND_LABEL[item.for].toUpperCase()}`}
-                onPress={() => feed(null)}
-                disabled={!canAfford}
-              />
-            </View>
-          ) : (
-            <View>
-              <T size={7} color="#5a3410" style={[styles.dark, { marginBottom: 6 }]}>WHO IS IT FOR?</T>
-              <View style={styles.petRow}>
-                {pets.map((k) => {
-                  const left = (state.player.petCare?.[k] ?? 0) - now;
-                  return (
-                    <TouchableOpacity key={k} style={styles.petBtn} disabled={!canAfford} onPress={() => feed(k)} activeOpacity={0.8}>
-                      <Image source={PET_IMAGES[k]} style={styles.petImg} resizeMode="contain" />
-                      <T size={7} color="#5a3410" style={styles.dark}>{names[k] ?? PETS[k].name}</T>
-                      <T size={6} color={isFed(state.player, k, now) ? '#3f7a2e' : '#a89060'} style={styles.dark}>
-                        {left > 0 ? formatDuration(left) : 'HUNGRY'}
-                      </T>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          {!done && !canAfford && pets.length > 0 && (
-            <T size={7} color="#b04a2a" style={[styles.dark, { marginTop: 8 }]}>Not enough coins.</T>
-          )}
-          <T size={6} color="#a89060" style={[styles.dark, { marginTop: 8 }]}>
-            {`Food stacks, up to ${FED_MAX_HOURS}h. Hungry pets still work, just not as well.`}
-          </T>
-          <PixelButton label={done ? 'DONE' : 'CLOSE'} tone="wood" size={8} onPress={onClose} style={{ marginTop: 10, alignSelf: 'center' }} />
-        </PixelPanel>
+    <>
+      <Pressable onPress={hop} accessibilityLabel={item.name} style={{ position: 'absolute', left: (p.x - p.slot / 2) * u, top: p.y * v - h, width: p.slot * u, height: h + (p.lip[1] - p.y) * v }}>
+        {/* a soft pool of shade on the board under it */}
+        <Image source={GROUND_SHADOW} resizeMode="stretch" style={{ position: 'absolute', left: (p.slot / 2 - p.mid * 1.1) * u, top: h - 9 * v, width: p.mid * 2.2 * u, height: 15 * v }} />
+        <Animated.Image source={PETFOOD_IMAGES[p.key]} resizeMode="stretch" style={{
+          position: 'absolute', left: (p.slot / 2 - p.mid) * u, top: 0, width: w, height: h,
+          transform: [
+            { translateY: a.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [0, -h * 0.1, 0, 0] }) },
+            { rotate: a.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-3deg', '2deg', '-1deg', '0deg'] }) },
+          ],
+        }} />
       </Pressable>
-    </Pressable>
+      <View pointerEvents="none" style={{ position: 'absolute', left: (p.x - p.slot / 2 - 14) * u, width: (p.slot + 28) * u, top: p.lip[0] * v, height: (p.lip[1] - p.lip[0]) * v, alignItems: 'center', justifyContent: 'center' }}>
+        <Text numberOfLines={1} style={{ fontFamily: HEAD, fontSize: Math.max(13, 24 * u), lineHeight: Math.max(15, 28 * u), letterSpacing: 0.4, color: '#fbeccb' }}>{SHELF_NAME[p.key] ?? item.name}</Text>
+      </View>
+    </>
   );
 }
 
 export default function PetFoodScreen({ navigation }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const [hovered, setHovered] = useState(null);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(null), [pet, setPet] = useState(null);
   const [invOpen, setInvOpen] = useState(false);
   const sw = box.w, sh = box.h;
 
@@ -158,40 +97,23 @@ export default function PetFoodScreen({ navigation }) {
     <View style={styles.root} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <Image source={PETFOOD_BG} style={styles.bg} resizeMode="stretch" />
 
-      {sw > 0 && SPOTS.map(([key, x0, y0, x1, y1], i) => {
-        const item = PET_FOOD.find((f) => f.key === key);
-        const on = hovered === i;
-        return (
-          <Pressable
-            key={i}
-            style={[styles.spot, {
-              left: (x0 / BG_W) * sw, top: (y0 / BG_H) * sh, width: ((x1 - x0) / BG_W) * sw, height: ((y1 - y0) / BG_H) * sh,
-              zIndex: on ? 40 : 5,
-            }]}
-            onHoverIn={() => setHovered(i)}
-            onHoverOut={() => setHovered((h) => (h === i ? null : h))}
-            onPress={() => setPicked(item)}
-          >
-            <View style={styles.tagWrap} pointerEvents="none"><PetTag show={on} label={item.name.toUpperCase()} /></View>
-          </Pressable>
-        );
+      {sw > 0 && PANTRY.map((p) => {
+        const item = PET_FOOD.find((f) => f.key === p.key);
+        return <Product key={p.key} p={p} item={item} sw={sw} sh={sh} onPress={() => setPicked(item)} />;
       })}
 
       {/* the arch on the left leads back into the pet shop */}
       {sw > 0 && (
-        <Pressable
-          style={{ position: 'absolute', left: (68 / BG_W) * sw, top: (120 / BG_H) * sh, width: ((318 - 68) / BG_W) * sw, height: ((860 - 120) / BG_H) * sh, zIndex: 6 }}
-          onHoverIn={() => setHovered('arch')}
-          onHoverOut={() => setHovered((h) => (h === 'arch' ? null : h))}
-          onPress={() => navigation.navigate('PetShop')}
-        >
-          <View style={[styles.tagWrap, { top: '30%' }]} pointerEvents="none"><PetTag show={hovered === 'arch'} label="PET SHOP" /></View>
+        <Pressable accessibilityLabel="Pet shop" onPress={() => navigation.navigate('PetShop')}
+          style={{ position: 'absolute', left: (ARCH.x0 / BG_W) * sw, top: (ARCH.y0 / BG_H) * sh, width: ((ARCH.x1 - ARCH.x0) / BG_W) * sw, height: ((ARCH.y1 - ARCH.y0) / BG_H) * sh, alignItems: 'center' }}>
+          <View pointerEvents="none" style={{ marginTop: '-14%' }}><MapTag label="Pet shop" u={sw / BG_W} /></View>
         </Pressable>
       )}
 
-      <ScreenHud sw={sw} sh={sh} onSettings={() => navigation.navigate('Settings')} onMap={() => navigation.navigate('Map')} onInventory={() => setInvOpen(true)} />
+      <CoinHUD />
+      <ScreenHud sw={sw} sh={sh} onMap={() => navigation.navigate('Map')} onInventory={() => setInvOpen(true)} />
 
-      {picked && <FoodCard item={picked} onClose={() => setPicked(null)} />}
+      {picked && <FoodSheet item={picked} onClose={() => setPicked(null)} onPet={(k) => { setPicked(null); navigation.navigate('Home', { pet: k }); }} />}
       {invOpen && <InventoryOverlay onClose={() => setInvOpen(false)} onPick={() => setInvOpen(false)} />}
     </View>
   );
@@ -200,17 +122,8 @@ export default function PetFoodScreen({ navigation }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1a1200' },
   bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  spot: { position: 'absolute', borderRadius: 6 },
-  tagWrap: { position: 'absolute', left: -40, right: -40, top: -22, alignItems: 'center', zIndex: 50 },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  card: { width: 400, maxWidth: '94%' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  big: { width: 84, height: 100 },
-  dark: { textShadowRadius: 0 },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 4 },
-  stamp: { width: 40, height: 39 },
-  msg: { marginVertical: 4, alignItems: 'center', textAlign: 'center' },
-  petRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  petBtn: { width: 76, alignItems: 'center', paddingVertical: 4, borderRadius: 4, borderWidth: 2, borderColor: COLORS.creamEdge, backgroundColor: 'rgba(255,255,255,0.35)' },
-  petImg: { width: 44, height: 40 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  big: { width: 84, height: 92 },
+  pet: { width: 74, alignItems: 'center' },
+  petImg: { width: 60, height: 52 },
 });

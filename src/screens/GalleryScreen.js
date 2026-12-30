@@ -1,48 +1,43 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { useGame } from '../context/GameContext';
-import { GALLERY_BGS, PAINTING_IMAGES, UI_IMAGES, CUSTOMER_IMAGES, PET_IMAGES } from '../engine/assets';
+import { GALLERY_BG, PAINTING_IMAGES, UI_IMAGES, SET_UI, CUSTOMER_IMAGES, CUSTOMER_POSES } from '../engine/assets';
 import { PAINTINGS } from '../constants/gameData';
 import ScreenHud from '../components/ScreenHud';
-import PetSprite from '../components/PetSprite';
-import { pixelText } from '../components/Pixel';
-import { Skinned } from '../components/NineSlice';
+import PetRig from '../components/PetRig';
+import HangingArt, { hangingBox } from '../components/HangingArt';
+import Paper from '../components/Paper';
+import PaintedButton from '../components/PaintedButton';
 import { useNotice } from '../components/PurchaseNotice';
 import InventoryOverlay from '../components/InventoryOverlay';
+import { useBack } from '../engine/back';
+import CoinHUD from '../components/CoinHUD';
+import { isOut } from '../engine/adventures';
 
 // Paintings on the gallery wall, laid out in Plopper (1376×768 base, CENTER
 // anchor). key = PAINTINGS / PAINTING_IMAGES key.
 const PLOPPER_W = 1376;
 const PLOPPER_H = 768;
-// Pets that drop in on the café and lounge on the big empty floor (the ones you have adopted, in turn).
-// Three arrangements to choose from: 'tables' (beside the table legs), 'nap' (sleeping in the open middle),
-// 'corner' (a cosy huddle by the bar). Sizes are the sprite's width in base pixels; feet are at y.
-export const CAFE_PETS = 'tables';
-const PET_ASPECT = { george: 625 / 556, storm: 1200 / 896, koazy: 403 / 701, brownie: 582 / 537, aki: 637 / 537, cherry: 381 / 688, martin: 828 / 573, tiger: 768 / 587, ebonyandivory: 507 / 815, milk: 928 / 678, oreo: 387 / 868 };
-const VISIT_SLOTS = {
-  tables: [{ x: 535, y: 590, w: 70 }, { x: 905, y: 592, w: 74 }, { x: 760, y: 640, w: 96 }, { x: 1065, y: 628, w: 66 }, { x: 620, y: 690, w: 120 }, { x: 980, y: 700, w: 130 }],
-  nap:    [{ x: 640, y: 660, w: 150 }, { x: 800, y: 700, w: 160 }, { x: 960, y: 665, w: 100 }, { x: 540, y: 705, w: 110 }, { x: 880, y: 745, w: 120 }, { x: 720, y: 600, w: 90 }],
-  corner: [{ x: 300, y: 680, w: 130 }, { x: 400, y: 715, w: 110 }, { x: 480, y: 660, w: 90 }, { x: 360, y: 640, w: 86 }, { x: 250, y: 740, w: 100 }, { x: 460, y: 745, w: 120 }],
-};
-const SLEEPERS = ['koazy', 'cherry', 'oreo', 'ebonyandivory'];
-
-// which café picture is used: 'a' (open room) or 'b' (closer in, bar and tables)
-export const CAFE = 'd';
-const BAR = { a: { x: 222, top: 441, feet: 563 }, b: { x: 212, top: 437, feet: 560 }, c: { x: 175, top: 447, feet: 575 }, d: { x: 372, top: 452, feet: 566, h: 250 } };   // where Ben stands, per picture
+// Your pets visit the café, on the open floor in front of the tables. [x, y of the feet] in base pixels.
+const VISITS = [[905, 672], [1050, 700], [775, 716], [1180, 682], [560, 706], [660, 652]];
+const BAR = { x: 392, top: 407, feet: 524, h: 300 };   // Ben at the open end of the bar: waist and hands stay above its top
+// Hanging plants: [plant, pot, x, y of the hook]
+const HANGING = [['jasmine', 'macrame', 118, 128], ['petunia', 'basket', 1176, 158]];
 // A gallery wall: all eight paintings in a cluster of mixed sizes on the big empty wall.
 const WALL_ITEMS = [
-  { key: 'sleepingpuppypainting',  x: 690, y: 236, w: 56, h: 54, z: 1 },
-  { key: 'picnic',                 x: 780, y: 250, w: 90, h: 90, z: 2 },
-  { key: 'campfirepainting',       x: 872, y: 228, w: 50, h: 48, z: 3 },
-  { key: 'tabbycatpainting',       x: 950, y: 246, w: 64, h: 60, z: 4 },
-  { key: 'womanportraitpainting',  x: 712, y: 350, w: 60, h: 58, z: 5 },
-  { key: 'beachpainting',          x: 800, y: 362, w: 76, h: 75, z: 6 },
-  { key: 'weddingpainting',        x: 905, y: 352, w: 96, h: 90, z: 7 },
-  { key: 'newbaby',                x: 1005, y: 356, w: 68, h: 68, z: 8 },
+  { key: 'sleepingpuppypainting',  x: 724, y: 243, w: 68, h: 66, z: 1 },
+  { key: 'picnic',                 x: 824, y: 247, w: 104, h: 102, z: 2 },
+  { key: 'campfirepainting',       x: 929, y: 240, w: 62, h: 60, z: 3 },
+  { key: 'tabbycatpainting',       x: 1017, y: 244, w: 78, h: 73, z: 4 },
+  { key: 'womanportraitpainting',  x: 719, y: 352, w: 70, h: 68, z: 5 },
+  { key: 'beachpainting',          x: 812, y: 356, w: 88, h: 87, z: 6 },
+  { key: 'weddingpainting',        x: 927, y: 358, w: 108, h: 101, z: 7 },
+  { key: 'newbaby',                x: 1032, y: 355, w: 80, h: 80, z: 8 },
 ];
 
 // ── Buy modal ─────────────────────────────────────────────────────────────────
 function BuyModal({ paintingKey, onClose, onBought }) {
+  useBack(true, onClose);
   const { state, dispatch } = useGame();
   const p = PAINTINGS[paintingKey];
   const owned = (state.player.ownedPaintings ?? []).includes(paintingKey);
@@ -54,42 +49,25 @@ function BuyModal({ paintingKey, onClose, onBought }) {
     onClose();
   };
 
-  // The ornate floral frame (ornate_frame.png, 606×572) is the card. Fractions below
-  // locate its parchment area and its baked red X.
-  const W = 400, H = W * (572 / 606);
-  const INK = '#5a3410';
-  const text = { fontFamily: 'PressStart2P', color: INK };
-
+  const W = 330, H = 268;
   return (
     <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={onClose}>
-      <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ width: W, height: H }}>
-        <Image source={UI_IMAGES.ornateFrame} style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} resizeMode="stretch" />
-
-        {/* red X (painted into the frame) */}
-        <TouchableOpacity onPress={onClose} activeOpacity={0.7} style={{ position: 'absolute', left: W * 0.785, top: H * 0.05, width: W * 0.15, height: H * 0.15 }} />
-
-        {/* parchment area */}
-        <View style={{ position: 'absolute', left: W * 0.15, top: H * 0.17, width: W * 0.7, height: H * 0.64, alignItems: 'center' }}>
-          <Skinned src={UI_IMAGES.pcPicFrame} sw={96} sh={96} inset={26} scale={0.6} style={{ padding: 4 }}>
-            <Image source={PAINTING_IMAGES[paintingKey]} style={{ width: W * 0.4, height: W * 0.33 }} resizeMode="cover" />
-          </Skinned>
-          <Text style={[text, { fontSize: 13, marginTop: 10, textAlign: 'center' }]}>{p.name.toUpperCase()}</Text>
-          {!owned && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
-              <Image source={UI_IMAGES.goldcoins} style={{ width: 22, height: 22 }} resizeMode="contain" />
-              <Text style={[text, { fontSize: 12 }]}>{p.price}</Text>
+      <TouchableOpacity activeOpacity={1} onPress={() => {}} style={{ width: W, height: H, alignItems: 'center', justifyContent: 'center', gap: 7 }}>
+        <Paper w={W} h={H} />
+        <TouchableOpacity onPress={onClose} activeOpacity={0.8} hitSlop={10} style={{ position: 'absolute', right: 20, top: 18 }}>
+          <Image source={SET_UI.close.src} style={{ width: 32, height: 31 }} resizeMode="contain" />
+        </TouchableOpacity>
+        <Image source={PAINTING_IMAGES[paintingKey]} style={{ width: 170, height: 118 }} resizeMode="contain" />
+        <Text style={styles.title}>{p.name}</Text>
+        {owned ? <Text style={styles.owned}>In your collection</Text> : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Image source={UI_IMAGES.goldcoins} style={{ width: 24, height: 24 }} resizeMode="contain" />
+              <Text style={styles.price}>{p.price}</Text>
             </View>
-          )}
-          <View style={{ marginTop: 8, alignSelf: 'stretch', paddingHorizontal: W * 0.04 }}>
-            {owned ? (
-              <Text style={[text, { fontSize: 8, textAlign: 'center', color: '#3f7a2e', marginTop: 6 }]}>IN YOUR COLLECTION</Text>
-            ) : (
-              <Skinned src={UI_IMAGES.pcBtnGreen} sw={112} sh={80} inset={18} scale={0.5} onPress={canAfford ? handleBuy : undefined} disabled={!canAfford} style={{ paddingVertical: 11, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={[pixelText(11, '#fff')]}>{canAfford ? 'BUY' : `NEED ${p.price - state.player.coins} MORE`}</Text>
-              </Skinned>
-            )}
-          </View>
-        </View>
+            <PaintedButton tone="green" h={40} fontSize={14} label={canAfford ? 'Buy' : `Need ${p.price - state.player.coins} more`} disabled={!canAfford} onPress={handleBuy} style={{ alignSelf: 'center', width: 150 }} />
+          </>
+        )}
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -100,6 +78,8 @@ export default function GalleryScreen({ navigation }) {
   const { state } = useGame();
   const [selected, setSelected] = useState(null);
   const [invOpen, setInvOpen] = useState(false);
+  const [wave, setWave] = useState(1);   // Ben waves when you come in and whenever you tap him, then goes back to standing
+  useEffect(() => { if (!wave) return undefined; const t = setTimeout(() => setWave(0), 2600); return () => clearTimeout(t); }, [wave]);
   const [notice, notify] = useNotice();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const sw = box.w, sh = box.h;
@@ -109,7 +89,7 @@ export default function GalleryScreen({ navigation }) {
       style={styles.root}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      <Image source={GALLERY_BGS[CAFE]} style={styles.bg} resizeMode="stretch" />
+      <Image source={GALLERY_BG} style={styles.bg} resizeMode="stretch" />
 
       {/* Paintings on the wall (Plopper base-px coords) — tap to view/buy */}
       {WALL_ITEMS.map(({ key, x, y, w, h, z }) => {
@@ -130,28 +110,30 @@ export default function GalleryScreen({ navigation }) {
         );
       })}
 
-      {/* visiting pets on the floor */}
-      {sw > 0 && (state.player.ownedPets ?? []).filter((k) => PET_ASPECT[k]).slice(0, 6).map((k, i) => {
-        const sl = VISIT_SLOTS[CAFE_PETS][i];
-        const w = sl.w * (SLEEPERS.includes(k) ? 1.25 : 1) * (PET_ASPECT[k] > 1.15 ? 0.85 : 1), h = w * PET_ASPECT[k];
-        return (
-          <View key={k} pointerEvents="none" style={{ position: 'absolute', left: ((sl.x - w / 2) / PLOPPER_W) * sw, top: ((sl.y - h) / PLOPPER_H) * sh, width: (w / PLOPPER_W) * sw, height: (h / PLOPPER_H) * sh, zIndex: 10 + Math.round(sl.y / 10) }}>
-            <PetSprite petKey={k} w={(w / PLOPPER_W) * sw} h={(h / PLOPPER_H) * sh} />
-          </View>
-        );
+      {/* baskets on cords from the ceiling */}
+      {sw > 0 && HANGING.map(([plant, pot, x, y], i) => {
+        const h = 0.24 * sh, b = hangingBox(pot, h);
+        return <View key={plant} pointerEvents="none" style={{ position: 'absolute', left: (x / PLOPPER_W) * sw - b.hookX, top: (y / PLOPPER_H) * sh }}><View style={{ position: 'absolute', left: b.hookX - 1.5, top: -(y / PLOPPER_H) * sh, width: 3, height: (y / PLOPPER_H) * sh + 6, backgroundColor: '#7a4a2a', borderLeftWidth: 0.7, borderRightWidth: 0.7, borderColor: '#3f2415' }} /><HangingArt pot={pot} plantKey={plant} stage={3} h={h} seed={i * 2.1} /></View>;
       })}
+
+      {/* visiting pets, the nearest drawn last */}
+      {sw > 0 && (state.player.ownedPets ?? []).filter((k) => !isOut(state.player, k)).slice(0, VISITS.length).map((k, i) => ({ k, x: VISITS[i][0], y: VISITS[i][1] })).sort((a, b) => a.y - b.y).map(({ k, x, y }) => (
+        <PetRig key={k} petKey={k} x={(x / PLOPPER_W) * sw} y={(y / PLOPPER_H) * sh} height={((y - 324) * 0.24 / PLOPPER_H) * sh} roam={sw * 0.03} shadow />
+      ))}
 
       {/* Ben behind the bar: drawn above the picture but cut off at the counter's top edge */}
       {sw > 0 && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: sw, height: (BAR[CAFE].top / PLOPPER_H) * sh, overflow: 'hidden', zIndex: 20 }}>
-          <Image source={CUSTOMER_IMAGES.ben} resizeMode="contain" style={{ position: 'absolute', left: (BAR[CAFE].x / PLOPPER_W) * sw - ((BAR[CAFE].h ?? 276) / 3 / PLOPPER_W) * sw, top: (BAR[CAFE].feet / PLOPPER_H) * sh - ((BAR[CAFE].h ?? 276) / PLOPPER_H) * sh, width: ((BAR[CAFE].h ?? 276) * 2 / 3 / PLOPPER_W) * sw, height: ((BAR[CAFE].h ?? 276) / PLOPPER_H) * sh }} />
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width: sw, height: (BAR.top / PLOPPER_H) * sh, overflow: 'hidden', zIndex: 20 }}>
+          <TouchableOpacity activeOpacity={1} accessibilityLabel="Ben" onPress={() => setWave((n) => n + 1)} style={{ position: 'absolute', left: ((BAR.x - BAR.h / 3) / PLOPPER_W) * sw, top: ((BAR.feet - BAR.h) / PLOPPER_H) * sh, width: (BAR.h * 2 / 3 / PLOPPER_W) * sw, height: (BAR.h / PLOPPER_H) * sh }}>
+            {[[CUSTOMER_IMAGES.ben, !wave], [CUSTOMER_POSES.ben.wave, !!wave]].map(([src, on], i) => <Image key={i} source={src} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%', opacity: on ? 1 : 0 }} />)}
+          </TouchableOpacity>
         </View>
       )}
 
       {/* Standard HUD — settings (TL) + map (TR) + inventory (BL) */}
+      <CoinHUD />
       <ScreenHud
         sw={sw} sh={sh}
-        onSettings={() => navigation.navigate('Settings')}
         onMap={() => navigation.navigate('Map')}
         onInventory={() => setInvOpen(true)}
       />
@@ -160,7 +142,7 @@ export default function GalleryScreen({ navigation }) {
         <BuyModal
           paintingKey={selected}
           onClose={() => setSelected(null)}
-          onBought={(p) => notify({ icon: PAINTING_IMAGES[selected], title: `Bought ${p.name}!`, subtitle: 'Hang it in your Balcony photo frame.' })}
+          onBought={(p) => notify({ icon: PAINTING_IMAGES[selected], title: `Bought ${p.name}!`, subtitle: 'Hang it at home with Decorate, or in your Balcony frame.' })}
         />
       )}
       {notice}
@@ -176,9 +158,11 @@ const styles = StyleSheet.create({
 
   modalOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.72)',
+    backgroundColor: 'rgba(40,22,10,0.55)',
     alignItems: 'center', justifyContent: 'center', zIndex: 200,
   },
-  modalImg: { width: 170, height: 150 },
+  title: { fontFamily: 'PottedSerif', fontSize: 19, color: '#4a2a14' },
+  price: { fontFamily: 'PottedSerif', fontSize: 18, color: '#6b4423' },
+  owned: { fontFamily: 'PottedSerif', fontSize: 15, color: '#3f7a2e' },
 
 });

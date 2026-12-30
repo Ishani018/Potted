@@ -2,11 +2,12 @@ import { strayFits, STRAY_KEYS, STRAYS, STRAY_MS, STRAY_MAX, FOSTER_SEATS, CUSTO
 
 // Customers bring strays to the Foster Center. Called on every TICK: if there's a
 // free seat, an unmet animal left, and STRAY_MS has passed since the last one (the
-// very first arrives straight away), one turns up. Returns { player, notice } or
+// very first waits for your first harvest or order), one turns up. Returns { player, notice } or
 // null. `rand` returns 0..1.
 export function maybeArriveStray(player, now, rand) {
   const present = player.strays ?? [];
   if (present.length >= STRAY_MAX) return null;
+  if (player.lastStrayAt == null && !((player.customersServed ?? 0) > 0 || (player.harvestCount ?? 0) > 0)) return null;   // let a new player settle in first
   if (player.lastStrayAt != null && now - player.lastStrayAt < STRAY_MS) return null;
 
   const taken = new Set([...present.map((s) => s.key), ...(player.ownedPets ?? [])]);
@@ -27,6 +28,6 @@ export function maybeArriveStray(player, now, rand) {
   return {
     player: { ...player, strays: [...present, stray], lastStrayAt: now },
     // a notice with buttons (see NoticeToast): dismiss, or go and see it
-    notice: { kind: 'stray', petKey: key, icon: '🐾', title: 'A stray turned up!', text: `${CUSTOMERS[finder].name} brought a ${STRAYS[key].breed} to the Foster Center.` },
+    notice: { kind: 'stray', petKey: key, icon: '🐾', title: 'A stray turned up!', text: `${CUSTOMERS[finder].name} brought a ${STRAYS[key].breed} to the foster room.` },
   };
 }

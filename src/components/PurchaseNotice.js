@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, Image, Animated, Easing, StyleSheet, Platform } from 'react-native';
+import { Text, Image, Animated, Easing, StyleSheet, Platform } from 'react-native';
+import { View } from './Frame';
 
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 
 // Purchase / sale notice: a cream card with an item icon, a bold title
 // ("Bought Peony!"), a soft subtitle, and little blossoms + leaves on the edges.
@@ -11,15 +12,15 @@ const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Alm
 const INK = '#5a3410';
 const INK_SOFT = '#8a6a40';
 
-export function NoticeCard({ icon, iconNode, title, subtitle }) {
+export function NoticeCard({ icon, iconNode, title, subtitle, small }) {
   return (
-    <View style={s.card}>
+    <View style={[s.card, small && { width: undefined, paddingVertical: 6, paddingLeft: 16, paddingRight: 16 }]}>
       {iconNode ? <View style={{ width: 64, height: 64, alignItems: 'center', justifyContent: 'center' }}>{iconNode}</View> : icon ? (
         <View style={s.iconPlate}>
           <Image source={icon} style={s.icon} resizeMode="contain" />
         </View>
       ) : null}
-      <View style={{ flex: 1 }}>
+      <View style={small ? { flexShrink: 1 } : { flex: 1 }}>
         <Text style={s.title} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={s.sub} numberOfLines={2}>{subtitle}</Text> : null}
       </View>
@@ -63,10 +64,10 @@ const s = StyleSheet.create({
     paddingVertical: 10, paddingLeft: 12, paddingRight: 18,
   },
   iconPlate: {
-    width: 60, height: 60, borderRadius: 12, backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e',
+    width: 60, height: 60, borderRadius: 12, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a',
     alignItems: 'center', justifyContent: 'center',
   },
   icon: { width: 48, height: 48 },
-  title: { color: INK, fontSize: 20, fontWeight: '700', fontFamily: SERIF },
-  sub: { color: INK_SOFT, fontSize: 14, marginTop: 2, fontFamily: SERIF },
+  title: { color: INK, fontSize: 16, fontFamily: SERIF },
+  sub: { color: INK_SOFT, fontSize: 12, marginTop: 2, fontFamily: 'Nunito' },
 });

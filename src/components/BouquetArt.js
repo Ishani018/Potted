@@ -1,63 +1,30 @@
 import React from 'react';
 import { View, Image } from 'react-native';
-import { TRADE_IMAGES, UI_IMAGES } from '../engine/assets';
+import { TRADE_IMAGES } from '../engine/assets';
+import { WRAPS } from '../engine/benchArt';
 import { TRADE_FLOWERS } from '../constants/gameData';
 
-// A bouquet built from the flowers' own market art, fanned out inside a painted
-// paper wrapper. While you're still picking it's the plain kraft wrap; once all
-// 3 flowers are in it gets the bow (coral = regular, red + tag = secret recipe).
-// flowers: array of flowerKeys or null.
-// flowers[i] → spot in the fan. Listed in draw order: the middle flower is
-// drawn last so it sits in front.
+// A wrapped bouquet, built in layers: the paper and greenery behind, the very flowers you picked, then the paper folded over in front.
+// flowers: up to three flower keys (null = an empty place). paper: 'plain' | 'layered' | 'fancy'. size = the height; it is 600:630.
+// Listed in draw order: the middle flower stands in front of the other two.
 const FAN = [
-  { i: 0, x: 0.30, y: 0.30, rot: '-16deg' }, // left
-  { i: 2, x: 0.70, y: 0.30, rot: '16deg' },  // right
-  { i: 1, x: 0.50, y: 0.22, rot: '0deg' },   // middle
+  { i: 0, x: 0.285, y: 0.30, rot: '-14deg' },
+  { i: 2, x: 0.715, y: 0.30, rot: '14deg' },
+  { i: 1, x: 0.5, y: 0.255, rot: '0deg' },
 ];
 
-
-const WRAP_ASPECT = 1199 / 1312; // w/h of the wrapper PNGs
-const WRAPS = { plain: 'bouquetempty', layered: 'bouquetmixed', fancy: 'bouquetfancy' };
-
-// tier: 'plain' (mixed) | 'layered' (3 of a kind) | 'fancy' (secret recipe).
-// Each tier is a fancier paper. The flowers sit IN FRONT, blooming out of the
-// opening, with the wrapper below them.
-export default function BouquetArt({ flowers = [], size = 120, tier = 'plain', fancy }) {
-  const t = fancy ? 'fancy' : tier;
-  const flowerSize = size * 0.40;
-  const wrapW = size * WRAP_ASPECT;
-  const left0 = (size - wrapW) / 2;
-
+export default function BouquetArt({ flowers = [], size = 120, paper = 'plain', fancy }) {
+  const wrap = WRAPS[fancy ? 'fancy' : paper] || WRAPS.plain;
+  const h = size, w = size * 600 / 630, d = w * 0.35;
+  const layer = { position: 'absolute', left: 0, top: 0, width: w, height: h };
   return (
-    <View style={{ width: size, height: size }}>
-      <Image source={UI_IMAGES[WRAPS[t] ?? WRAPS.plain]} style={{ position: 'absolute', left: left0, top: size * 0.08, width: wrapW, height: size * 0.92 }} resizeMode="contain" />
-      {FAN.map((slot) => {
-        const fi = slot.i;
-        const key = flowers[fi];
-        const left = size * slot.x - flowerSize / 2;
-        const top = size * slot.y - flowerSize / 2;
-        if (!key) {
-          return (
-            <View
-              key={fi}
-              style={{
-                position: 'absolute', left, top, width: flowerSize, height: flowerSize,
-                borderRadius: flowerSize / 2, borderWidth: 2, borderStyle: 'dashed',
-                borderColor: 'rgba(90,52,16,0.45)',
-              }}
-            />
-          );
-        }
-        const img = TRADE_IMAGES[TRADE_FLOWERS[key]?.img];
-        return (
-          <Image
-            key={fi}
-            source={img}
-            style={{ position: 'absolute', left, top, width: flowerSize, height: flowerSize, transform: [{ rotate: slot.rot }] }}
-            resizeMode="contain"
-          />
-        );
+    <View style={{ width: w, height: h }} pointerEvents="none">
+      <Image source={wrap.back} style={layer} resizeMode="stretch" />
+      {FAN.map((q) => {
+        const f = TRADE_FLOWERS[flowers[q.i]];
+        return f ? <Image key={q.i} source={TRADE_IMAGES[f.img]} resizeMode="contain" style={{ position: 'absolute', left: w * q.x - d / 2, top: h * q.y - d / 2, width: d, height: d, transform: [{ rotate: q.rot }] }} /> : null;
       })}
+      <Image source={wrap.front} style={layer} resizeMode="stretch" />
     </View>
   );
 }

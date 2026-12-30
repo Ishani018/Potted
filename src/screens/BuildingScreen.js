@@ -1,21 +1,24 @@
+import PaintedButton from '../components/PaintedButton';
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, Image, ScrollView, Animated, Easing, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text, Image, ScrollView, Animated, Easing, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from '../components/Frame';
 import { useGame } from '../context/GameContext';
 import { BUILDING_BG, UI_IMAGES, BUTLER } from '../engine/assets';
 import { APARTMENTS } from '../constants/gameData';
+import CoinHUD from '../components/CoinHUD';
 import ScreenHud from '../components/ScreenHud';
-import { pixelText } from '../components/Pixel';
-import { Skinned } from '../components/NineSlice';
 import InventoryOverlay from '../components/InventoryOverlay';
 import Bubble from '../components/Bubble';
+import Paper from '../components/Paper';
+import PottedArt, { pottedLayout } from '../components/PottedArt';
 import Goose from '../components/Goose';
 
 // The building picture is 1672×941. Each door's tap area, in its pixels.
 const IMG_W = 1672, IMG_H = 941;
 const DOORS = {
-  3: { x0: 480, y0: 70,  x1: 780, y1: 290 },
-  2: { x0: 562, y0: 345, x1: 765, y1: 578 },
-  1: { x0: 582, y0: 655, x1: 755, y1: 868 },
+  3: { x0: 590, y0: 92,  x1: 746, y1: 298 },
+  2: { x0: 590, y0: 377, x1: 746, y1: 583 },
+  1: { x0: 590, y0: 666, x1: 746, y1: 873 },
 };
 const FLOOR_Y = { 3: 300, 2: 585, 1: 875 };     // where the floor is on each storey (picture pixels)
 const FLOOR_NAME = { 1: 'Ground floor', 2: 'First floor', 3: 'Top floor' };
@@ -23,13 +26,17 @@ const ZOOM = 1.6;                                // how far the picture is zoome
 const FOCUS_X = 0.42;                            // the doors' side of the picture stays in view
 const BUTLER_X = 405;                            // he waits just left of each door
 const BUTLER_H = 172;                            // about 1.65 m next to a ~2.1 m door (213 px)
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const STAND = 26;   // how far down the floorboards the butler stands, clear of the skirting
 
 export default function BuildingScreen({ navigation }) {
   const { state, dispatch } = useGame();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [asking, setAsking] = useState(null);
+  const [nudge, setNudge] = useState({});
+  const [sheet, setSheet] = useState({ w: 0, h: 0 });
   const [invOpen, setInvOpen] = useState(false);
   const [floor, setFloor] = useState(1);
   const [pose, setPose] = useState('wave');
@@ -44,7 +51,7 @@ export default function BuildingScreen({ navigation }) {
 
   const W = sw * ZOOM, H = W * IMG_H / IMG_W, k = W / IMG_W;
   const xOff = clamp(sw / 2 - FOCUS_X * W, sw - W, 0);
-  const offsetFor = (f) => clamp((FLOOR_Y[f] - 250) * k - sh / 2 + 120 * k, 0, Math.max(0, H - sh));
+  const offsetFor = (f) => clamp((FLOOR_Y[f] - 250) * k - sh / 2 + 120 * k, 0, Math.max(0, H - sh - (f === 1 ? 26 * k : 0)));
 
   useEffect(() => { if (sw > 0 && scroller.current) scroller.current.scrollTo({ y: offsetFor(1), animated: false }); }, [sw, sh]);
 
@@ -73,16 +80,18 @@ export default function BuildingScreen({ navigation }) {
 
   const tapDoor = (id) => {
     if (busy) return;
-    if (owned.includes(id)) navigation.navigate('Apartment', { aptId: id });
+    if (owned.includes(id)) navigation.navigate('Flat', { flat: id });
     else setAsking(id);
   };
 
+  const moving = useRef(null);
+  useEffect(() => () => clearTimeout(moving.current), []);
   const buy = () => {
     const id = asking, price = APARTMENTS[id].price;
     dispatch({ type: 'BUY_APARTMENT', aptId: id, price });
     setAsking(null); setBusy(true);
     setPose('keys'); setSay('Here are your keys! Welcome home.');
-    setTimeout(() => { setBusy(false); setPose('idle'); setSay(null); navigation.navigate('Apartment', { aptId: id }); }, 2800);
+    moving.current = setTimeout(() => { setBusy(false); setPose('idle'); setSay(null); navigation.navigate('Flat', { flat: id }); }, 2800);
   };
 
   const bp = BUTLER[pose], bh = BUTLER_H * k, bw = bh * bp.w / bp.h;
@@ -99,61 +108,72 @@ export default function BuildingScreen({ navigation }) {
               const d = DOORS[id], isOwned = owned.includes(id);
               const w = (d.x1 - d.x0) * k;
               return (
-                <TouchableOpacity key={id} activeOpacity={0.85} onPress={() => tapDoor(id)} style={{ position: 'absolute', left: d.x0 * k, top: d.y0 * k, width: w, height: (d.y1 - d.y0) * k, alignItems: 'center', justifyContent: 'center', borderRadius: w * 0.25, backgroundColor: isOwned ? 'transparent' : 'rgba(30,16,6,0.38)' }}>
-                  {!isOwned && (
-                    <View style={styles.lockChip}>
-                      <Text style={styles.lockText}>{'\u{1F512}'}</Text>
-                      <Image source={UI_IMAGES.goldcoins} style={{ width: 18, height: 18 }} resizeMode="contain" />
-                      <Text style={styles.lockText}>{APARTMENTS[id].price}</Text>
-                    </View>
-                  )}
+                <TouchableOpacity key={id} activeOpacity={0.85} onPress={() => tapDoor(id)} style={{ position: 'absolute', left: d.x0 * k, top: d.y0 * k, width: w, height: (d.y1 - d.y0) * k, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 46 * k }}>
                 </TouchableOpacity>
               );
             })}
+            {/* a card on the wall beside each flat still for sale */}
+            {[1, 2, 3].filter((id) => !owned.includes(id)).map((id) => (
+              <TouchableOpacity key={'sale' + id} activeOpacity={0.85} onPress={() => tapDoor(id)} style={[styles.saleCard, { left: 822 * k - 42, top: (FLOOR_Y[id] - 128) * k }]}>
+                <Text style={styles.saleText}>For sale</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Image source={UI_IMAGES.goldcoins} style={{ width: 16, height: 16 }} resizeMode="contain" />
+                  <Text style={styles.lockText}>{APARTMENTS[id].price}</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+
+            {/* each storey carries its own name, on the gilt board above the table */}
+            {[1, 2, 3].map((f) => <Text key={'n' + f} pointerEvents="none" style={[styles.floorName, { left: 989 * k - 60, top: (FLOOR_Y[f] - 185) * k - 13, height: 26, lineHeight: 26, fontSize: Math.min(19, 22 * k) }]}>{FLOOR_NAME[f]}</Text>)}
+
+            {/* a plant in flower on each landing's little table */}
+            {[[1, 'daisy', 2], [2, 'peony', 5], [3, 'rose', 1]].map(([f, plant, pot]) => {
+              const potW = 46 * k, L = pottedLayout(pot, plant, 3, potW);
+              return <TouchableOpacity key={'pl' + f} activeOpacity={1} onPress={() => setNudge((n) => ({ ...n, [f]: (n[f] || 0) + 1 }))} style={{ position: 'absolute', left: 989 * k - L.anchorX, top: (FLOOR_Y[f] - 72) * k - L.anchorBottom }}><PottedArt layout={L} potW={potW} seed={f} nudge={nudge[f]} /></TouchableOpacity>;
+            })}
 
             {/* the goose follows you up the stairs and waddles along the landing */}
-            <Goose k={k} bounds={{ x0: 500, x1: 1150, y0: FLOOR_Y[floor] - 14, y1: FLOOR_Y[floor] + 18 }} imgH={IMG_H} base={0.42} disabled={busy} onHold={setHeld} zOf={() => 8} />
+            <Goose k={k} bounds={{ x0: 500, x1: 1150, y0: FLOOR_Y[floor] + 30, y1: FLOOR_Y[floor] + 44 }} imgH={IMG_H} base={0.33} disabled={busy} onHold={setHeld} zOf={() => 8} />
 
             {/* the butler waits beside the door on whichever floor you are on */}
-            <Animated.View style={{ position: 'absolute', left: BUTLER_X * k - bw / 2, top: FLOOR_Y[floor] * k - bh, width: bw, height: bh, transform: [{ translateX: slide }] }}>
+            <Animated.View style={{ position: 'absolute', left: BUTLER_X * k - bw / 2, top: (FLOOR_Y[floor] + STAND) * k - bh, width: bw, height: bh, transform: [{ translateX: slide }] }}>
               <TouchableOpacity activeOpacity={1} onPress={chat} style={{ width: bw, height: bh }}>
                 <Image source={bp.src} resizeMode="contain" style={{ width: bw, height: bh }} />
               </TouchableOpacity>
             </Animated.View>
-            {say && <Bubble flip width={235 * k} text={say} style={{ left: BUTLER_X * k - 0.22 * 235 * k, top: FLOOR_Y[floor] * k - bh - 235 * k * 0.414 - 6 * k }} />}
+            {say && <Bubble flip width={235 * k} text={say} style={{ left: BUTLER_X * k - 0.22 * 235 * k, top: (FLOOR_Y[floor] + STAND) * k - bh - 235 * k * 0.414 - 6 * k }} />}
           </View>
         </ScrollView>
       )}
 
-      <ScreenHud sw={sw} sh={sh} onSettings={() => navigation.navigate('Settings')} onMap={() => navigation.navigate('Map')} onInventory={() => setInvOpen(true)} />
+      <CoinHUD />
+      <ScreenHud sw={sw} sh={sh} onMap={() => navigation.navigate('Map')} onInventory={() => setInvOpen(true)} />
 
       {/* floor switcher */}
-      <Text style={styles.floorName} pointerEvents="none">{FLOOR_NAME[floor]}</Text>
       <View style={styles.arrows}>
         {floor < 3 && (
-          <Skinned src={UI_IMAGES.pcBtnGreen} sw={112} sh={80} inset={18} scale={0.42} onPress={() => go(floor + 1)} style={styles.arrowBtn}>
-            <Text style={pixelText(9, '#fff')}>UP</Text>
-          </Skinned>
+          <PaintedButton tone="green" label="Up" h={36} fontSize={13} onPress={() => go(floor + 1)} />
         )}
         {floor > 1 && (
-          <Skinned src={UI_IMAGES.pcBtnGreen} sw={112} sh={80} inset={18} scale={0.42} onPress={() => go(floor - 1)} style={styles.arrowBtn}>
-            <Text style={pixelText(9, '#fff')}>DOWN</Text>
-          </Skinned>
+          <PaintedButton tone="green" label="Down" h={36} fontSize={13} onPress={() => go(floor - 1)} />
         )}
       </View>
 
       {asking && (
         <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={() => setAsking(null)}>
-          <TouchableOpacity activeOpacity={1} style={styles.card}>
+          <TouchableOpacity activeOpacity={1} style={styles.card} onLayout={(e) => setSheet({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            {sheet.w > 0 && <Paper w={sheet.w} h={sheet.h} />}
             <Text style={styles.title}>{APARTMENTS[asking].name}</Text>
-            <Text style={styles.sub}>{APARTMENTS[asking].floor} · {APARTMENTS[asking].size}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 10 }}>
+            <Text style={styles.sub}>{APARTMENTS[asking].floor}</Text>
+            <Text style={styles.sub}>{APARTMENTS[asking].size}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 12 }}>
               <Image source={UI_IMAGES.goldcoins} style={{ width: 24, height: 24 }} resizeMode="contain" />
-              <Text style={[styles.title, { fontSize: 24 }]}>{APARTMENTS[asking].price}</Text>
+              <Text style={[styles.title, { color: canBuy ? '#8a5a10' : '#b04a2a' }]}>{APARTMENTS[asking].price}</Text>
             </View>
-            <Skinned src={UI_IMAGES.pcBtnGreen} sw={112} sh={80} inset={18} scale={0.5} disabled={!canBuy} onPress={canBuy ? buy : undefined} style={{ paddingVertical: 11, paddingHorizontal: 28, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={pixelText(11, '#fff')}>{canBuy ? 'BUY' : `NEED ${APARTMENTS[asking].price - coins} MORE`}</Text>
-            </Skinned>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <PaintedButton label="Not now" h={38} fontSize={15} onPress={() => setAsking(null)} />
+              <PaintedButton tone="green" label={canBuy ? 'Buy it' : `${APARTMENTS[asking].price - coins} more to go`} h={38} fontSize={15} disabled={!canBuy} onPress={canBuy ? buy : undefined} />
+            </View>
           </TouchableOpacity>
         </TouchableOpacity>
       )}
@@ -164,15 +184,17 @@ export default function BuildingScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1a1208', overflow: 'hidden' },
-  lockChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(40,22,8,0.78)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
-  lockText: { fontFamily: SERIF, fontSize: 15, color: '#ffe9b8' },
-  floorName: { position: 'absolute', top: 12, alignSelf: 'center', overflow: 'hidden', backgroundColor: 'rgba(60,34,14,0.82)', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 3, fontFamily: SERIF, fontSize: 18, color: '#fff3d0', zIndex: 40 },
-  arrows: { position: 'absolute', right: 14, top: '40%', gap: 10, zIndex: 40 },
+  saleCard: { position: 'absolute', width: 84, alignItems: 'center', backgroundColor: '#fdf0d6', borderRadius: 8, borderWidth: 2, borderColor: '#5a3418', paddingVertical: 3 },
+  saleText: { fontFamily: SERIF, fontSize: 13, lineHeight: 16, color: '#7a5230' },
+  lockChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#fdf0d6', borderRadius: 16, borderWidth: 2, borderColor: '#5a3418', paddingHorizontal: 11, paddingVertical: 4 },
+  lockText: { fontFamily: SERIF, fontSize: 17, color: '#4a2a10' },
+  floorName: { position: 'absolute', width: 120, textAlign: 'center', fontFamily: SERIF, fontSize: 19, color: '#4a2a10' },
+  arrows: { position: 'absolute', right: 14, bottom: 14, flexDirection: 'row', gap: 10, zIndex: 40 },
   arrowBtn: { paddingVertical: 9, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   bubble: { position: 'absolute', backgroundColor: '#f6e6bd', borderWidth: 2, borderColor: '#8a5a2a', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10 },
-  bubbleText: { fontFamily: SERIF, fontSize: 13, color: '#4a2a10', textAlign: 'center' },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  card: { backgroundColor: '#f3e0b6', borderWidth: 3, borderColor: '#8a5a2a', borderRadius: 14, paddingVertical: 18, paddingHorizontal: 28, alignItems: 'center', maxWidth: 360 },
-  title: { fontFamily: SERIF, fontSize: 22, color: '#4a2a10', textAlign: 'center', fontWeight: 'bold' },
-  sub: { fontFamily: SERIF, fontSize: 14, color: '#7a5030', textAlign: 'center', marginTop: 2 },
+  bubbleText: { fontFamily: 'Nunito', fontSize: 11, color: '#4a2a10', textAlign: 'center' },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(40,20,8,0.5)', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  card: { paddingVertical: 26, paddingHorizontal: 40, alignItems: 'center', minWidth: 330, maxWidth: 420 },
+  title: { fontFamily: SERIF, fontSize: 24, color: '#4a2a10', textAlign: 'center' },
+  sub: { fontFamily: SERIF, fontSize: 15, color: '#7a5030', textAlign: 'center', marginTop: 2 },
 });

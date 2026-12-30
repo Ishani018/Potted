@@ -12,11 +12,12 @@ const PLOPPER_H = 768;
 
 // { x, y, w, h } centre + size in base px (laid out in Plopper with safe margins).
 const HUD = {
-  settings:  { x: 58,   y: 47,  w: 72, h: 72 },
-  map:       { x: 1310, y: 47,  w: 72, h: 72 },
-  inventory: { x: 60,   y: 715, w: 76, h: 76 },
-  book:      { x: 1310, y: 130, w: 72, h: 72 }, // under the map button
-  bookTop:   { x: 1310, y: 47,  w: 72, h: 72 }, // top-right when there's no map button
+  settings:  { x: 62,   y: 56,  w: 88, h: 88 },
+  map:       { x: 1306, y: 56,  w: 88, h: 88 },
+  inventory: { x: 62,   y: 708, w: 88, h: 88 },
+  book:      { x: 1306, y: 158, w: 88, h: 88 }, // under the map button
+  bookLow:   { x: 166,  y: 708, w: 88, h: 88 }, // beside the inventory
+  bookTop:   { x: 1306, y: 56,  w: 88, h: 88 }, // top-right when there's no map button
 };
 
 function place(slot, sw, sh) {
@@ -27,7 +28,7 @@ function place(slot, sw, sh) {
   return { position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, zIndex: 30 };
 }
 
-export default function ScreenHud({ sw, sh, onSettings, onMap, onInventory, onBook }) {
+export default function ScreenHud({ sw, sh, onSettings, onMap, onInventory, onBook, bookLow }) {
   if (!sw || !sh) return null;
   return (
     <>
@@ -47,7 +48,7 @@ export default function ScreenHud({ sw, sh, onSettings, onMap, onInventory, onBo
         </TouchableOpacity>
       )}
       {onBook && (
-        <TouchableOpacity style={place(onMap ? HUD.book : HUD.bookTop, sw, sh)} onPress={onBook} activeOpacity={0.8}>
+        <TouchableOpacity style={place(bookLow ? HUD.bookLow : onMap ? HUD.book : HUD.bookTop, sw, sh)} onPress={onBook} activeOpacity={0.8}>
           <Image source={UI_IMAGES.flowerbook} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
         </TouchableOpacity>
       )}

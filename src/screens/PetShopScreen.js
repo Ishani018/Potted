@@ -6,10 +6,13 @@ import { useGame } from '../context/GameContext';
 import { PETSHOP_STATES, ORDER_ART, ORDER_ART as  PET_IMAGES, UI_IMAGES } from '../engine/assets';
 import { PETS, ROOM_NAMES, playerLevel } from '../constants/gameData';
 import InventoryOverlay from '../components/InventoryOverlay';
+import CoinHUD from '../components/CoinHUD';
 import ScreenHud from '../components/ScreenHud';
 import PetSprite from '../components/PetSprite';
 import { AdoptModal } from '../components/PetCard';
 import PetTag from '../components/PetTag';
+import { View as Card } from '../components/Frame';
+import { MapTagButton } from '../components/MapTag';
 import { PixelText, PixelPanel, PixelButton, COLORS, PIXEL_FONT } from '../components/Pixel';
 
 // Pets were laid out in Plopper on a 1376×768 canvas with the bg STRETCHED to
@@ -31,18 +34,19 @@ const ARCHES = [
   { id: 'food', go: 'PetFood', title: 'The Pet Food aisle', sub: 'aisle', level: ARCH_LEVEL.food, x0: 1462, y0: 8, x1: 1677, y1: 600 },
 ];
 
+// where each pet for sale lives in the shop. size = its height when it sits; pose = it stays like this because its bed is small
 export const SHOP_PETS = [
-  { key: 'tiger',     x: 806, y: 192, w: 87, h: 114, flip: false, z: 1 },
-  { key: 'milk',      x: 735, y: 329, w: 82, h: 112, flip: false, z: 2 },
-  { key: 'ebonyandivory', x: 566, y: 349, w: 134, h: 83, flip: false, z: 3 },
-  { key: 'george',    x: 361, y: 372, w: 101, h: 113, flip: false, z: 4 },
-  { key: 'martin',    x: 268, y: 344, w: 127, h: 183, flip: true, z: 5 },
-  { key: 'aki',       x: 427, y: 459, w: 123, h: 146, flip: false, z: 6 },
-  { key: 'brownie',   x: 919, y: 461, w: 131, h: 142, flip: false, z: 7 },
-  { key: 'storm',     x: 1206, y: 449, w: 131, h: 175, flip: false, z: 8 },
-  { key: 'cherry',    x: 1247, y: 561, w: 176, h: 97, flip: false, z: 9 },
-  { key: 'koazy',     x: 263, y: 588, w: 205, h: 118, flip: false, z: 10 },
-  { key: 'oreo',      x: 1141, y: 715, w: 189, h: 84, flip: false, z: 11 },
+  { key: 'tiger', x: 765, y: 212, w: 106, h: 106, size: 112, flip: false, z: 0, pose: 'sit' },
+  { key: 'milk', x: 690, y: 520, w: 106, h: 106, size: 112, flip: false, z: 1, pose: 'rest' },
+  { key: 'ebonyandivory', x: 573, y: 342, w: 168, h: 99, size: 104, flip: false, z: 2, pose: 'rest' },
+  { key: 'george', x: 372, y: 375, w: 106, h: 106, size: 112, flip: false, z: 3 },
+  { key: 'martin', x: 262, y: 376, w: 118, h: 118, size: 124, flip: true, z: 4 },
+  { key: 'aki', x: 440, y: 457, w: 142, h: 142, size: 150, flip: false, z: 5 },
+  { key: 'storm', x: 1180, y: 458, w: 163, h: 163, size: 172, flip: false, z: 6 },
+  { key: 'brownie', x: 921, y: 504, w: 112, h: 112, size: 118, flip: false, z: 7 },
+  { key: 'cherry', x: 1255, y: 557, w: 110, h: 110, size: 116, flip: false, z: 8, pose: 'rest' },
+  { key: 'koazy', x: 262, y: 584, w: 122, h: 122, size: 128, flip: false, z: 9 },
+  { key: 'oreo', x: 1140, y: 694, w: 116, h: 116, size: 122, flip: false, z: 10 },
 ];
 
 
@@ -95,7 +99,7 @@ export default function PetShopScreen({ navigation }) {
         <Animated.Image source={PETSHOP_STATES[opening]} style={[styles.bg, { opacity: openFade }]} resizeMode="stretch" pointerEvents="none" />
       )}
 
-      {SHOP_PETS.filter((p) => !ownedPets.includes(p.key)).map(({ key, x, y, w, h, flip, z }) => {
+      {SHOP_PETS.filter((p) => !ownedPets.includes(p.key)).map(({ key, x, y, w, h, size, pose, flip, z }) => {
         const cx = (x / PLOPPER_W) * sw;
         const cy = (y / PLOPPER_H) * sh;
         const spriteW = (w / PLOPPER_W) * sw;
@@ -109,7 +113,7 @@ export default function PetShopScreen({ navigation }) {
             onHoverOut={() => setHovered((h) => (h === key ? null : h))}
             onPress={() => setSelected(key)}
           >
-            <PetSprite petKey={key} w={spriteW} h={spriteH} flip={flip} />
+            <PetSprite petKey={key} w={spriteW} h={spriteH} size={(size / PLOPPER_H) * sh} pose={pose} flip={flip} shadow />
             <View style={styles.tagWrap} pointerEvents="none">
               <PetTag show={hovered === key} label={adopted ? (petNames[key] ?? PETS[key].name).toUpperCase() : 'ADOPT'} />
             </View>
@@ -117,9 +121,9 @@ export default function PetShopScreen({ navigation }) {
         );
       })}
 
+      <CoinHUD />
       <ScreenHud
         sw={sw} sh={sh}
-        onSettings={() => navigation.navigate('Settings')}
         onMap={() => navigation.navigate('Map')}
         onInventory={() => setInvOpen(true)}
       />
@@ -136,20 +140,21 @@ export default function PetShopScreen({ navigation }) {
             onHoverOut={() => setHovered((h) => (h === a.id ? null : h))}
             onPress={() => tapDoor(a)}
           >
-                      </Pressable>
+          </Pressable>
         );
       })}
+      <MapTagButton label="Foster room" x={1112} y={120} box={box} onPress={() => tapDoor(ARCHES[0])} />
+      <MapTagButton label="Pet food" x={1292} y={176} box={box} onPress={() => tapDoor(ARCHES[1])} />
 
       {lockMsg && sw > 0 && (
         <Animated.View pointerEvents="none" style={{
-          position: 'absolute', left: (sw - sw * 0.62) / 2, bottom: sh * 0.04, width: sw * 0.62, height: sw * 0.62 * 275 / 900, zIndex: 120,
+          position: 'absolute', left: (sw - sw * 0.62) / 2, bottom: sh * 0.06, width: sw * 0.62, alignItems: 'center', zIndex: 120,
           opacity: lockAnim, transform: [{ translateY: lockAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }],
         }}>
-          <Image source={ORDER_ART.notice} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="stretch" />
-          <View style={{ position: 'absolute', left: '26%', right: '9%', top: '24%', bottom: '24%', alignItems: 'center', justifyContent: 'center' }}>
+          <Card frame="panel" style={{ paddingVertical: 10, paddingHorizontal: 22, minHeight: 86, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={styles.lockTitle} numberOfLines={1}>{lockMsg.title}</Text>
             <Text style={styles.lockSub} numberOfLines={2}>{lockMsg.sub}</Text>
-          </View>
+          </Card>
         </Animated.View>
       )}
 
@@ -170,8 +175,8 @@ const styles = StyleSheet.create({
   tagWrap: { position: 'absolute', left: -40, right: -40, top: -22, alignItems: 'center', zIndex: 50 },
 
   archLocked: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderTopLeftRadius: 999, borderTopRightRadius: 999, backgroundColor: 'rgba(252,238,196,0.62)' },
-  lockTitle: { fontFamily: Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' }), fontSize: 22, color: '#4a2a10', textAlign: 'center', fontWeight: 'bold' },
-  lockSub: { fontFamily: Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' }), fontSize: 14, color: '#7a5030', textAlign: 'center', marginTop: 2 },
+  lockTitle: { fontFamily: Platform.select({ web: 'PottedSerif', default: 'PottedSerif' }), fontSize: 17.5, color: '#4a2a10', textAlign: 'center' },
+  lockSub: { fontFamily: Platform.select({ web: 'PottedSerif', default: 'PottedSerif' }), fontSize: 12, color: '#7a5030', textAlign: 'center', marginTop: 2 },
 
   modalOverlay: {
     ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.65)',
@@ -197,7 +202,7 @@ const styles = StyleSheet.create({
   linkRow: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, paddingHorizontal: 4 },
   input: {
     marginTop: 12, marginBottom: 14, minWidth: 220, textAlign: 'center',
-    fontFamily: PIXEL_FONT, fontSize: 13, color: '#5a3410',
+    fontFamily: 'Nunito', fontSize: 11, color: '#5a3410',
     backgroundColor: COLORS.cream, borderWidth: 3, borderColor: COLORS.creamEdge, borderRadius: 4,
     paddingVertical: 10, paddingHorizontal: 12,
     outlineStyle: 'none',

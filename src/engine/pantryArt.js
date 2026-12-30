@@ -1,0 +1,20 @@
+// Made by tools/art/wpantry.py: the food on the pantry shelves. w, h = drawn size, mid = its middle without the shadow; x, y = where it stands (1376x768).
+export const PANTRY = [
+  { key: 'dogfood', x: 439, y: 280, slot: 146, lip: [289, 319], w: 110, h: 122, mid: 46 },
+  { key: 'catfood', x: 585, y: 280, slot: 146, lip: [289, 319], w: 113, h: 117, mid: 47 },
+  { key: 'puppyfood', x: 732, y: 280, slot: 146, lip: [289, 319], w: 108, h: 112, mid: 46 },
+  { key: 'kittenfood', x: 878, y: 280, slot: 146, lip: [289, 319], w: 110, h: 107, mid: 47 },
+  { key: 'grainfree', x: 1024, y: 280, slot: 146, lip: [289, 319], w: 107, h: 119, mid: 47 },
+  { key: 'seniorcare', x: 1171, y: 280, slot: 146, lip: [289, 319], w: 113, h: 115, mid: 48 },
+  { key: 'wetdog', x: 439, y: 442, slot: 146, lip: [451, 481], w: 127, h: 82, mid: 60 },
+  { key: 'biscuits', x: 585, y: 442, slot: 146, lip: [451, 481], w: 71, h: 113, mid: 38 },
+  { key: 'training', x: 732, y: 442, slot: 146, lip: [451, 481], w: 125, h: 95, mid: 62 },
+  { key: 'dental', x: 878, y: 442, slot: 146, lip: [451, 481], w: 88, h: 112, mid: 35 },
+  { key: 'treats', x: 1024, y: 442, slot: 146, lip: [451, 481], w: 71, h: 113, mid: 38 },
+  { key: 'wetcat', x: 1171, y: 442, slot: 146, lip: [451, 481], w: 127, h: 82, mid: 60 },
+  { key: 'catlitter', x: 454, y: 603, slot: 176, lip: [612, 643], w: 118, h: 114, mid: 50 },
+  { key: 'puppypads', x: 629, y: 603, slot: 176, lip: [612, 643], w: 137, h: 108, mid: 63 },
+  { key: 'wipes', x: 805, y: 603, slot: 176, lip: [612, 643], w: 131, h: 105, mid: 63 },
+  { key: 'deodoriser', x: 980, y: 603, slot: 176, lip: [612, 643], w: 120, h: 108, mid: 60 },
+  { key: 'shampoo', x: 1156, y: 603, slot: 176, lip: [612, 643], w: 145, h: 107, mid: 72 },
+];

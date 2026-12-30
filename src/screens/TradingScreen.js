@@ -1,50 +1,56 @@
 import React, { useState, useMemo } from 'react';
-import PlateImage from '../components/PlateImage';
-import { View, Image, TouchableOpacity, StyleSheet, Text, Platform } from 'react-native';
+import { count } from '../engine/words';
+import PaintedButton from '../components/PaintedButton';
+import { Image, StyleSheet, Text, Platform , ScrollView } from 'react-native';
+import { View, TouchableOpacity } from '../components/Frame';
 import { useGame } from '../context/GameContext';
-import { TRADE_BG, TRADE_IMAGES, UI_IMAGES, SET_UI } from '../engine/assets';
-import { getDailyTrades } from '../constants/gameData';
+import { TRADE_BG, TRADE_IMAGES, UI_IMAGES, SET_UI, SFX } from '../engine/assets';
+import { SCALE_PARTS } from '../engine/tradeArt';
+import { getDailyTrades, TRADE_FLOWERS } from '../constants/gameData';
 import ScreenHud from '../components/ScreenHud';
 import { useNotice } from '../components/PurchaseNotice';
+import { useBack } from '../engine/back';
+import { playSfx } from '../engine/audio';
 
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 
-// A button drawn with the UI sheet's blank plates.
-function PlateBtn({ tone = 'btnCream', label, onPress, w = 120, h = 40, disabled, color = '#4a2a10' }) {
+// The stall's own scales, small and still, while nothing is chosen yet.
+const LittleScales = ({ w }) => {
+  const k = w / 657; // the scales reach from x 355 to 1012 and y 105 to 565 in the stall picture
   return (
-    <TouchableOpacity activeOpacity={0.8} onPress={disabled ? undefined : onPress} style={{ width: w, height: h, opacity: disabled ? 0.5 : 1 }}>
-      <PlateImage w={w} h={h} />
-      <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-        <Text numberOfLines={1} style={{ fontFamily: SERIF, fontSize: 15, fontWeight: 'bold', color }}>{label}</Text>
-      </View>
-    </TouchableOpacity>
+    <View style={{ width: w, height: 460 * k, marginBottom: 8 }}>
+      {['stand', 'beam', 'left', 'right'].map((n) => { const [x, y, pw, ph] = SCALE_PARTS[n].at; return <Image key={n} source={SCALE_PARTS[n].src} resizeMode="stretch" style={{ position: 'absolute', left: (x - 355) * k, top: (y - 105) * k, width: pw * k, height: ph * k }} />; })}
+    </View>
   );
-}
+};
+
+const PlateBtn = ({ tone, label, onPress, w = 120, h = 40, disabled }) => <PaintedButton tone={tone || 'btnGreen'} label={label} onPress={onPress} h={h} disabled={disabled} fontSize={13} style={{ width: w }} />;
 
 // The flower market: today's six wanted flowers on the left; pick one and sell it on the right.
 export default function TradingScreen({ navigation }) {
   const { state, dispatch } = useGame();
   const harvested = state.player.harvestedFlowers ?? {};
-  const offers = useMemo(() => getDailyTrades(), []);
+  const offers = useMemo(() => getDailyTrades(harvested), []);
   const [invOpen, setInvOpen] = useState(false);
   const [activeKey, setActiveKey] = useState(null);
   const [qty, setQty] = useState(1);
-  const [notice, notify] = useNotice();
+  const [notice, notify] = useNotice(1700);
   const [box, setBox] = useState({ w: 0, h: 0 });
 
+  useBack(invOpen, () => setInvOpen(false));
   const active = offers.find((o) => o.key === activeKey) || null;
   const have = active ? (harvested[active.key] ?? 0) : 0;
   const total = active ? qty * active.price : 0;
 
   const pick = (offer) => {
-    if ((harvested[offer.key] ?? 0) <= 0) { notify({ icon: TRADE_IMAGES[offer.img], title: offer.name, subtitle: 'You have none to sell yet.' }); return; }
+    if ((harvested[offer.key] ?? 0) <= 0) { notify({ icon: TRADE_IMAGES[offer.img], title: offer.name, subtitle: 'None left in your bag. Grow some more to sell.' }); return; }
     setActiveKey(offer.key); setQty(1);
   };
 
   const sell = () => {
     if (!active || have <= 0) return;
-    dispatch({ type: 'TRADE_FLOWERS', flowerKey: active.key, qty, unitPrice: active.price });
-    notify({ icon: TRADE_IMAGES[active.img], title: `Sold ${qty} ${active.name}`, subtitle: `You earned ${total} coins.` });
+    dispatch({ type: 'TRADE_FLOWERS', flowerKey: active.key, qty, unitPrice: active.price }); playSfx(SFX.coin, 1);
+    notify({ icon: TRADE_IMAGES[active.img], title: `Sold ${count(qty, active.name)}`, subtitle: `You earned ${total} coins.` });
     setActiveKey(null);
   };
 
@@ -54,6 +60,8 @@ export default function TradingScreen({ navigation }) {
       <View style={styles.haze} />
 
       <View style={styles.panel}>
+        <TouchableOpacity accessibilityLabel="Close" hitSlop={12} onPress={() => navigation.goBack()} style={styles.close}><Image source={SET_UI.close.src} style={{ width: 32, height: 31 }} resizeMode="contain" /></TouchableOpacity>
+        <View style={styles.purse}><Image source={UI_IMAGES.goldcoins} style={{ width: 20, height: 20 }} resizeMode="contain" /><Text style={styles.purseTxt}>{state.player.coins}</Text></View>
         <Text style={styles.title}>Flower market</Text>
         <Text style={styles.sub}>Today the market wants these. Prices change every day.</Text>
 
@@ -69,7 +77,7 @@ export default function TradingScreen({ navigation }) {
                     <Image source={UI_IMAGES.goldcoins} style={{ width: 16, height: 16 }} resizeMode="contain" />
                     <Text style={styles.tilePrice}>{o.price}</Text>
                   </View>
-                  {n > 0 ? <View style={styles.badge}><Text style={styles.badgeTxt}>{n}</Text></View> : null}
+                  <View style={[styles.badge, n <= 0 && { backgroundColor: '#a89a86' }]}><Text style={styles.badgeTxt}>{n}</Text></View>
                 </TouchableOpacity>
               );
             })}
@@ -79,7 +87,7 @@ export default function TradingScreen({ navigation }) {
           <View style={styles.detail}>
             {!active ? (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <Image source={UI_IMAGES.goldcoins} style={{ width: 60, height: 60, marginBottom: 6 }} resizeMode="contain" />
+                <LittleScales w={210} />
                 <Text style={styles.name}>Pick a flower to sell</Text>
                 <Text style={styles.sub}>Tap one on the left, or open My flowers.</Text>
               </View>
@@ -91,9 +99,9 @@ export default function TradingScreen({ navigation }) {
                   <View style={styles.rowLine}><Text style={styles.key}>Price each</Text><Text style={styles.val}>{active.price} coins</Text></View>
                   <View style={styles.rowLine}><Text style={styles.key}>You have</Text><Text style={styles.val}>{have}</Text></View>
                   <View style={styles.qtyRow}>
-                    <TouchableOpacity onPress={() => setQty((q) => Math.max(1, q - 1))} activeOpacity={0.8}><Image source={SET_UI.left.src} style={styles.arrow} resizeMode="contain" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => setQty((q) => Math.max(1, q - 1))} hitSlop={10} activeOpacity={0.8}><Image source={SET_UI.left.src} style={styles.arrow} resizeMode="contain" /></TouchableOpacity>
                     <View style={styles.qtyBox}><Text style={styles.qtyNum}>{qty}</Text></View>
-                    <TouchableOpacity onPress={() => setQty((q) => Math.min(have, q + 1))} activeOpacity={0.8}><Image source={SET_UI.right.src} style={styles.arrow} resizeMode="contain" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => setQty((q) => Math.min(have, q + 1))} hitSlop={10} activeOpacity={0.8}><Image source={SET_UI.right.src} style={styles.arrow} resizeMode="contain" /></TouchableOpacity>
                     <PlateBtn label="All" onPress={() => setQty(have)} w={64} h={34} />
                   </View>
                 </View>
@@ -114,26 +122,26 @@ export default function TradingScreen({ navigation }) {
           </View>
         </View>
 
-        <View style={{ alignItems: 'center', marginTop: 14 }}>
+        <View style={{ alignItems: 'center', marginTop: 8 }}>
           <PlateBtn label="My flowers" onPress={() => setInvOpen(true)} w={140} h={40} />
         </View>
       </View>
 
-      <ScreenHud sw={box.w} sh={box.h} onSettings={() => navigation.navigate('Settings')} onMap={() => navigation.navigate('Map')} />
+      <ScreenHud sw={box.w} sh={box.h} onMap={() => navigation.navigate('Map')} />
 
       {invOpen && (
         <TouchableOpacity activeOpacity={1} style={styles.overlay} onPress={() => setInvOpen(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.panel, { width: '60%' }]}>
-            <TouchableOpacity onPress={() => setInvOpen(false)} style={styles.close}><Image source={SET_UI.close.src} style={{ width: 32, height: 31 }} resizeMode="contain" /></TouchableOpacity>
+            <TouchableOpacity hitSlop={12} onPress={() => setInvOpen(false)} style={styles.close}><Image source={SET_UI.close.src} style={{ width: 32, height: 31 }} resizeMode="contain" /></TouchableOpacity>
             <Text style={styles.title}>My flowers</Text>
             <Text style={styles.sub}>Tap one the market wants today to sell it.</Text>
             {Object.entries(harvested).filter(([, n]) => n > 0).length === 0 ? (
               <Text style={[styles.sub, { textAlign: 'center', paddingVertical: 20 }]}>No harvested flowers yet.</Text>
             ) : (
-              <View style={styles.invGrid}>
+              <ScrollView style={{ maxHeight: 250 }} contentContainerStyle={styles.invGrid}>
                 {offers.concat([]).length >= 0 && Object.entries(harvested).filter(([, n]) => n > 0).map(([key, n]) => {
                   const o = offers.find((x) => x.key === key);
-                  const img = o ? TRADE_IMAGES[o.img] : null;
+                  const img = TRADE_IMAGES[TRADE_FLOWERS[key]?.img];
                   return (
                     <TouchableOpacity key={key} disabled={!o} activeOpacity={0.85} onPress={() => { setInvOpen(false); pick(o); }} style={[styles.tile, !o && { opacity: 0.4 }]}>
                       {img ? <Image source={img} style={{ width: 54, height: 50 }} resizeMode="contain" /> : <Text style={styles.sub}>{key}</Text>}
@@ -141,7 +149,7 @@ export default function TradingScreen({ navigation }) {
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </ScrollView>
             )}
           </TouchableOpacity>
         </TouchableOpacity>
@@ -155,29 +163,31 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1a1208' },
   bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   haze: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(30,18,6,0.45)' },
-  panel: { position: 'absolute', alignSelf: 'center', top: '9%', width: '80%', backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18, padding: 16 },
+  panel: { position: 'absolute', alignSelf: 'center', top: '7%', width: '80%', backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18, paddingHorizontal: 18, paddingVertical: 11 },
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  title: { fontFamily: SERIF, fontSize: 22, fontWeight: 'bold', color: '#4a2a10' },
-  sub: { fontFamily: SERIF, fontSize: 14, color: '#7a5030', marginBottom: 12 },
+  title: { fontFamily: SERIF, fontSize: 20.5, color: '#4a2a10' },
+  sub: { fontFamily: SERIF, fontSize: 14, color: '#7a5030', marginBottom: 8 },
   grid: { width: 226, flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignContent: 'flex-start' },
-  tile: { width: 68, height: 84, borderRadius: 12, backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', alignItems: 'center', justifyContent: 'center' },
-  tileOn: { borderColor: '#2f5a22', backgroundColor: '#d6e2a8' },
+  tile: { width: 68, height: 80, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tileOn: { backgroundColor: '#d6e2a8' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  tilePrice: { fontFamily: SERIF, fontSize: 14, fontWeight: 'bold', color: '#4a2a10' },
-  badge: { position: 'absolute', right: -4, top: -6, backgroundColor: '#8a5a2a', borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  badgeTxt: { fontFamily: SERIF, fontSize: 12, color: '#fff3d0', fontWeight: 'bold' },
-  detail: { flex: 1, minHeight: 210, justifyContent: 'space-between', paddingLeft: 6 },
-  pic: { width: 100, height: 100, borderRadius: 14, backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', alignItems: 'center', justifyContent: 'center' },
-  name: { fontFamily: SERIF, fontSize: 22, fontWeight: 'bold', color: '#4a2a10' },
-  rowLine: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#d9bd86', paddingVertical: 5 },
+  tilePrice: { fontFamily: SERIF, fontSize: 13, color: '#4a2a10' },
+  badge: { position: 'absolute', right: 2, top: 0, backgroundColor: '#8a5a2a', borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeTxt: { fontFamily: SERIF, fontSize: 11.5, color: '#fff3d0' },
+  detail: { flex: 1, minHeight: 190, justifyContent: 'space-between', paddingLeft: 6 },
+  pic: { width: 100, height: 100, borderRadius: 14, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: SERIF, fontSize: 20.5, color: '#4a2a10' },
+  rowLine: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#e2d2b4', paddingVertical: 5 },
   key: { fontFamily: SERIF, fontSize: 14, color: '#7a5030' },
-  val: { fontFamily: SERIF, fontSize: 14, color: '#4a2a10', fontWeight: 'bold' },
+  val: { fontFamily: SERIF, fontSize: 13, color: '#4a2a10' },
   qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 },
   arrow: { width: 34, height: 31 },
-  qtyBox: { minWidth: 52, paddingVertical: 4, alignItems: 'center', backgroundColor: '#fff6df', borderWidth: 2, borderColor: '#b98a4e', borderRadius: 10 },
-  qtyNum: { fontFamily: SERIF, fontSize: 20, fontWeight: 'bold', color: '#4a2a10' },
+  qtyBox: { minWidth: 52, paddingVertical: 4, alignItems: 'center', backgroundColor: '#fff6df', borderWidth: 2, borderColor: '#cbb08a', borderRadius: 10 },
+  qtyNum: { fontFamily: SERIF, fontSize: 18.5, color: '#4a2a10' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 },
-  total: { fontFamily: SERIF, fontSize: 24, fontWeight: 'bold', color: '#4a2a10' },
+  total: { fontFamily: SERIF, fontSize: 22, color: '#4a2a10' },
+  purse: { position: 'absolute', right: 54, top: 13, flexDirection: 'row', alignItems: 'center', gap: 5, zIndex: 5 },
+  purseTxt: { fontFamily: SERIF, fontSize: 16, color: '#4a2a10' },
   close: { position: 'absolute', right: 10, top: 8, zIndex: 5 },
   invGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', paddingTop: 6 },
 });

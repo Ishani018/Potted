@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import PlateImage from './PlateImage';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import PaintedButton from './PaintedButton';
+import { Text, Image, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 import { SET_UI } from '../engine/assets';
 
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 import { useGame } from '../context/GameContext';
 
 // Shows queued game notices (pet gifts, bugs caught, lucky harvests) one at a
@@ -16,30 +17,23 @@ export default function NoticeToast({ hidden, onVisit }) {
   hidden = hidden || !!state.awaySummary; // wait for the welcome-back card
 
   useEffect(() => {
-    if (!notice || hidden || notice.kind === 'stray') return;   // a stray waits for your answer
-    const t = setTimeout(() => dispatch({ type: 'SHIFT_NOTICE' }), SHOW_MS);
+    if (!notice || hidden || notice.kind === 'back') return;   // a returned pet's box waits for you; a stray stays at the Foster Center anyway
+    const t = setTimeout(() => dispatch({ type: 'SHIFT_NOTICE' }), notice.kind ? 9000 : SHOW_MS);
     return () => clearTimeout(t);
   }, [notice?.id, hidden]);
 
   if (!notice || hidden) return null;
-  if (notice.kind === 'stray') {
-    const bh = 38, btn = (label, onPress, tone, w) => (
-      <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={{ width: w, height: bh, overflow: 'hidden' }}>
-        <PlateImage w={w} h={bh} />
-        <View style={{ width: w, height: bh, alignItems: 'center', justifyContent: 'center' }}>
-          <Text numberOfLines={1} style={styles.btnText}>{label}</Text>
-        </View>
-      </TouchableOpacity>
-    );
+  if (notice.kind) {
+    const pet = notice.kind === 'back';
     return (
-      <View style={styles.wrap} pointerEvents="box-none">
-        <View style={styles.strayCard}>
-          <Text style={styles.strayTitle}>{notice.icon}  {notice.title}</Text>
-          <Text style={styles.strayText}>{notice.text}</Text>
-          <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
-            {btn('Dismiss', () => dispatch({ type: 'SHIFT_NOTICE' }), 'btnCream', 110)}
-            {btn('Visit the pet store', () => { dispatch({ type: 'SHIFT_NOTICE' }); onVisit && onVisit(); }, 'btnCream', 180)}
+      <View style={styles.side} pointerEvents="box-none">
+        <View style={[styles.pill, { maxWidth: '100%', paddingHorizontal: 12 }]}>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={styles.strayTitle}>{notice.title}</Text>
+            <Text style={styles.strayText}>{notice.text}</Text>
           </View>
+          <PaintedButton label={pet ? 'Open box' : 'Go see'} tone="green" h={32} fontSize={13} onPress={() => { dispatch({ type: 'SHIFT_NOTICE' }); if (pet) dispatch({ type: 'COLLECT_ADVENTURE', petKey: notice.petKey, now: Date.now(), seed: Math.random() }); else if (onVisit) onVisit(); }} />
+          <PaintedButton label="Later" tone="cream" h={32} fontSize={13} onPress={() => dispatch({ type: 'SHIFT_NOTICE' })} />
         </View>
       </View>
     );
@@ -47,7 +41,6 @@ export default function NoticeToast({ hidden, onVisit }) {
   return (
     <View style={styles.wrap} pointerEvents="none">
       <View style={styles.pill}>
-        <Text style={styles.paw}>{notice.icon ?? '🐾'}</Text>
         <Text style={styles.text}>{notice.text}</Text>
       </View>
     </View>
@@ -56,15 +49,13 @@ export default function NoticeToast({ hidden, onVisit }) {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', top: 12, left: 0, right: 0, alignItems: 'center', zIndex: 9400 },
+  side: { position: 'absolute', top: 12, left: 296, right: 66, alignItems: 'flex-end', zIndex: 9400 },     // clear of the buttons in both top corners
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: '#f3e0b6', borderRadius: 16, borderWidth: 4, borderColor: '#8a5a2a',
+    backgroundColor: '#f3e0b6', borderRadius: 16, borderWidth: 3, borderColor: '#8a5a2a',
     paddingHorizontal: 18, paddingVertical: 8, maxWidth: '78%',
   },
-  strayCard: { alignItems: 'center', backgroundColor: '#f3e0b6', borderRadius: 18, borderWidth: 4, borderColor: '#8a5a2a', paddingHorizontal: 22, paddingVertical: 12, maxWidth: '86%' },
-  strayTitle: { color: '#4a2a10', fontSize: 20, fontFamily: SERIF, fontWeight: 'bold' },
-  strayText: { color: '#6a4524', fontSize: 15, fontFamily: SERIF, textAlign: 'center', marginTop: 2 },
-  btnText: { color: '#4a2a10', fontSize: 15, fontFamily: SERIF, fontWeight: 'bold' },
-  paw: { fontSize: 16 },
-  text: { color: '#4a2a10', fontSize: 17, fontFamily: SERIF, fontWeight: 'bold', flexShrink: 1, textAlign: 'center' },
+  strayTitle: { color: '#4a2a10', fontSize: 14, fontFamily: SERIF },
+  strayText: { color: '#6a4524', fontSize: 13, fontFamily: 'Nunito' },
+  text: { color: '#4a2a10', fontSize: 13.5, fontFamily: SERIF, flexShrink: 1, textAlign: 'center' },
 });

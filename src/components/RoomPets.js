@@ -1,62 +1,61 @@
 import React from 'react';
-import { View, TouchableOpacity } from 'react-native';
+import { View, Image, TouchableOpacity } from 'react-native';
+import { isMuddy } from '../engine/care';
+import { BOX_IMAGES } from '../engine/assets';
 import { useGame } from '../context/GameContext';
-import { PET_IMAGES } from '../engine/assets';
 import PetSprite from './PetSprite';
-import { PET_POSITIONS, PET_BASE, STRAYS } from '../constants/gameData';
+import { GARDEN_BASE } from '../engine/gardens';
+import { PET_POSITIONS, PET_BASE, PETS, STRAYS } from '../constants/gameData';
+import { isOut } from '../engine/adventures';
 
-// Renders every owned pet the player has PLACED in this room, at its Plopper
-// position (PET_POSITIONS[room][petKey] in 1376×768 base px, center anchor).
-// sw/sh = the room's measured container size; positions map by fraction so they
-// match the layout authored in Plopper.
-// TEMP: set true to show ALL owned pets in every room (ignore placement) for
-// verifying Plopper layouts. Revert to false before release.
-const DEBUG_SHOW_ALL = false;
+// Every pet the player has placed in this room, spread over the floor (PET_POSITIONS: where the feet stand, in the 1376x768 picture).
+// how tall a pet is when it sits, in the rooms' 768-high picture: big dogs, then cats, then the little ones
+const BIG = ['aki', 'storm', 'maple'], SMALL = ['marmalade', 'honey', 'smoky', 'clover', 'mocha'];
+const tall = (k) => (BIG.includes(k) ? 150 : SMALL.includes(k) ? 106 : 126);
 
 // onPetPress(petKey) (optional): tapping a pet, e.g. to show what it does.
-export default function RoomPets({ room, sw, sh, onPetPress }) {
-  const { state } = useGame();
+export default function RoomPets({ room, sw, sh, onPetPress, zOf, perches = [], spots, hide }) {
+  const { state } = useGame(), now = Date.now();
   const { ownedPets = [], petPlacements = {} } = state.player;
-  const spots = PET_POSITIONS[room] ?? {};
-
-  // Strays have no hand-laid spot yet: they take the spot of a shop pet you don't have
-  // out in this room, standing on its feet line.
-  const shown = (k) => ownedPets.includes(k) && !state.player.adventures?.[k] && (petPlacements[k] === room || petPlacements[k] === 'all');
-  const free = Object.keys(spots).filter((k) => !shown(k) && !STRAYS[k]);
-  const strayCount = {};
-  const spotFor = (petKey) => {
-    if (spots[petKey]) return spots[petKey];
-    if (!STRAYS[petKey]) return null;
-    const idx = (strayCount.n = (strayCount.n ?? -1) + 1);
-    const base = spots[free[idx % Math.max(1, free.length)]];
-    if (!base) return null;
-    const w = base.w * 0.85;
-    return { x: base.x, y: base.y + base.h / 2 - (w / STRAYS[petKey].aspect) / 2, w, h: w / STRAYS[petKey].aspect, flip: base.flip, z: base.z };
-  };
+  const places = spots ? spots.map((q) => [q.x * PET_BASE.w, q.y * PET_BASE.h]) : PET_POSITIONS[GARDEN_BASE[room] ?? room] ?? [];   // spots: open floor, worked out from the furniture
+  // pets in this room now (not the ones out exploring), in the order they were adopted: each takes the next free place on the floor
+  const here = ownedPets.filter((k) => PETS[k] || STRAYS[k])
+    .filter((k) => room === 'home' ? petPlacements[k] == null || petPlacements[k] === 'all' : petPlacements[k] === room || petPlacements[k] === 'all')
+        .filter((k) => !isOut(state.player, k))
+    .slice(0, places.length);
 
   return (
     <>
-      {ownedPets.map((petKey) => {
-        if (!DEBUG_SHOW_ALL && petPlacements[petKey] !== room && petPlacements[petKey] !== 'all') return null;
-        if (state.player.adventures?.[petKey]) return null; // out exploring
-        const p = spotFor(petKey);
-        const img = PET_IMAGES[petKey];
-        if (!p || !img) return null;
-        const cx = (p.x / PET_BASE.w) * sw;
-        const cy = (p.y / PET_BASE.h) * sh;
-        const w = (p.w / PET_BASE.w) * sw;
-        const h = (p.h / PET_BASE.h) * sh;
-        const box = { position: 'absolute', left: cx - w / 2, top: cy - h / 2, width: w, height: h, zIndex: 6 + (p.z ?? 0) };
+      {here.map((petKey, i) => {
+        if (petKey === hide) return null;       // it has come forward to be with you
+        const press = (e) => { const t = e?.currentTarget; if (t?.getBoundingClientRect) { const r = t.getBoundingClientRect(); onPetPress(petKey, { x: r.x, y: r.y, w: r.width, h: r.height }); } else if (t?.measureInWindow) t.measureInWindow((x, y, w, h) => onPetPress(petKey, { x, y, w, h })); else onPetPress(petKey, null); };
+        // every other pet has found a soft place to curl up
+        const bed = i % 2 === 0 && !BIG.includes(petKey) && petKey !== 'ebonyandivory' ? perches[i / 2] : null, muddy = isMuddy(state.player, petKey, now), box2 = state.player.adventures?.[petKey];
+        if (bed) {
+          const H1 = 0.52 * bed.m * sh, W1 = H1 * 1.5;
+          return (
+            <TouchableOpacity key={petKey} accessibilityLabel={PETS[petKey]?.name} disabled={!onPetPress} style={{ position: 'absolute', left: bed.x * sw - W1 / 2, top: bed.y * sh - H1, width: W1, height: H1, zIndex: bed.z }} activeOpacity={0.85} onPress={press}>
+              <PetSprite petKey={petKey} w={W1} h={H1} size={H1} asleep muddy={muddy} />
+              {box2 && <Image source={BOX_IMAGES.iso} resizeMode="contain" style={{ position: 'absolute', right: 0, bottom: 0, width: H1 * 0.4, height: H1 * 0.4 }} />}
+            </TouchableOpacity>
+          );
+        }
+        const [x, y] = places[i];
+        const size = (tall(petKey) * (room === 'home' ? (y - 300) / 420 : 0.86 + 0.14 * ((y - 650) / 110)) * sh) / PET_BASE.h;   // a touch bigger nearer to us
+        const w = size * (petKey === 'ebonyandivory' ? 1.6 : 1), h = size;
+        const box = { position: 'absolute', left: (x / PET_BASE.w) * sw - w / 2, top: (y / PET_BASE.h) * sh - h, width: w, height: h, zIndex: zOf ? zOf(y / PET_BASE.h) : 11 + Math.round((y - 600) / 8) };
+        const flip = x > PET_BASE.w / 2;   // everyone faces the middle of the room
         if (!onPetPress) {
           return (
             <View key={petKey} pointerEvents="none" style={box}>
-              <PetSprite petKey={petKey} w={w} h={h} flip={p.flip} />
+              <PetSprite petKey={petKey} w={w} h={h} size={size} flip={flip} shadow roam={size * 0.9} />
             </View>
           );
         }
         return (
-          <TouchableOpacity key={petKey} style={box} activeOpacity={0.85} onPress={() => onPetPress(petKey)}>
-            <PetSprite petKey={petKey} w={w} h={h} flip={p.flip} />
+          <TouchableOpacity key={petKey} accessibilityLabel={PETS[petKey]?.name} style={box} activeOpacity={0.85} onPress={press}>
+            <PetSprite petKey={petKey} w={w} h={h} size={size} flip={flip} shadow roam={size * (spots ? 0.25 : 0.9)} muddy={muddy} />
+            {box2 && <Image source={BOX_IMAGES.iso} resizeMode="contain" style={{ position: 'absolute', right: -size * 0.1, bottom: -size * 0.04, width: size * 0.34, height: size * 0.34 }} />}
           </TouchableOpacity>
         );
       })}

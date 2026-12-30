@@ -15,13 +15,13 @@ import { BookTabs, BookButton, bookStyles as b, INK, PIXEL_FONT, BODY, HEAD } fr
 // lets you choose where they live and give them a new name. Adopting still
 // happens at the pet shop.
 
-export default function BookPets({ tab, setTab }) {
+export default function BookPets({ onCare, tab, setTab }) {
   const { state, dispatch } = useGame();
   const owned = state.player.ownedPets ?? [];
   const names = state.player.petNames ?? {};
   const placements = state.player.petPlacements ?? {};
   const KEYS = knownPetKeys(state.player);
-  const [selected, setSelected] = useState(Object.keys(PETS)[0]);
+  const [selected, setSelected] = useState(owned.find((k) => PETS[k]) ?? Object.keys(PETS)[0]);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -58,7 +58,6 @@ export default function BookPets({ tab, setTab }) {
                   <TileFrame state={k === selected ? 'selected' : mine ? 'found' : 'empty'} />
                   <View style={b.tileArt}>
                     <Image source={PET_IMAGES[k]} style={[s.tileImg, !mine && b.silhouette]} resizeMode="contain" />
-                    {!mine && <Text style={b.tileQ}>?</Text>}
                   </View>
                 </TouchableOpacity>
               );
@@ -75,24 +74,23 @@ export default function BookPets({ tab, setTab }) {
             ) : (
               <>
                 <Image source={PET_IMAGES[selected]} style={[{ width: 66, height: 60 }, b.silhouette]} resizeMode="contain" />
-                <Text style={[b.tileQ, { fontSize: 22 }]}>?</Text>
               </>
             )}
           </View>
 
-          <Text style={b.name}>{has ? shown(selected) : '???'}</Text>
-          <Text style={b.sub}>{pet.breed}{has && names[selected] ? ` · ${pet.name}` : ''}</Text>
+          <Text style={b.name}>{has ? shown(selected) : 'A friend to find'}</Text>
+          <Text style={b.sub}>{pet.breed}{has && names[selected] ? `, really ${pet.name}` : ''}</Text>
           {has && found && CUSTOMERS[found] && STRAYS[selected] && (
-            <Text style={[b.tagline, { color: '#a08860' }]}>{`✦ Found by ${CUSTOMERS[found].name}`}</Text>
+            <Text style={[b.tagline, { color: '#a08860' }]}>{`Found by ${CUSTOMERS[found].name}`}</Text>
           )}
 
           {has && (
             <Text style={[b.tagline, { color: away ? '#a8700a' : isFed(state.player, selected) ? '#3f7a2e' : '#a08860' }]}>
               {away
-                ? (left > 0 ? `✦ Out exploring, back in ${formatDuration(left)}` : '✦ Back with a box!')
+                ? (left > 0 ? `Out exploring, back in ${formatDuration(left)}` : 'Back with a box!')
                 : isFed(state.player, selected)
-                  ? `✦ Fed, perk ${FED_BOOST}x for ${formatDuration(state.player.petCare[selected] - Date.now())}`
-                  : '✦ Hungry, try the pet food aisle'}
+                  ? `Fed, perk ${FED_BOOST}x for ${formatDuration(state.player.petCare[selected] - Date.now())}`
+                  : 'Hungry, try the pet food aisle'}
             </Text>
           )}
 
@@ -120,14 +118,14 @@ export default function BookPets({ tab, setTab }) {
                   placeholderTextColor="#b8793a"
                   style={s.input}
                 />
-                <BookButton label="SAVE" onPress={saveName} on />
+                <BookButton label="Save" onPress={saveName} on />
               </View>
             ) : (
               <>
-                <Text style={b.label}>LIVES IN</Text>
+                <Text style={b.label}>Lives in</Text>
                 <View style={s.row}>
-                  <BookButton label="Every room" on={home} onPress={() => dispatch({ type: 'PLACE_PET', petKey: selected, room: 'all' })} />
-                  <BookButton label="Tuck away" on={!home} onPress={() => dispatch({ type: 'PLACE_PET', petKey: selected, room: null })} />
+                  <BookButton label="Home" on={!home} onPress={() => dispatch({ type: 'PLACE_PET', petKey: selected, room: null })} />
+                  <BookButton label="Gardens" on={home} onPress={() => dispatch({ type: 'PLACE_PET', petKey: selected, room: 'all' })} />
                 </View>
                 <View style={[s.row, { marginTop: 5 }]}>
                   <BookButton label="Rename" onPress={startRename} />
@@ -136,7 +134,7 @@ export default function BookPets({ tab, setTab }) {
                       ? <BookButton label={`Away ${formatDuration(left)}`} disabled onPress={() => {}} />
                       : <BookButton label="Open box" on onPress={() => dispatch({ type: 'COLLECT_ADVENTURE', petKey: selected, now: Date.now(), seed: Math.random() })} />
                   ) : (
-                    <BookButton label="Adventure" on onPress={() => dispatch({ type: 'SEND_ADVENTURE', petKey: selected, now: Date.now() })} />
+                    <BookButton label="Look after" on onPress={() => onCare(selected)} />
                   )}
                 </View>
               </>
@@ -144,7 +142,7 @@ export default function BookPets({ tab, setTab }) {
           ) : (
             <Text style={b.note}>
               {pet.stray
-                ? `Waiting at the Foster Center. Adopt ${pet.name} for ${pet.price} coins.`
+                ? `Waiting at the foster room. Adopt ${pet.name} for ${pet.price} coins.`
                 : `Not adopted yet. Visit the pet shop to adopt ${pet.name} for ${pet.price} coins.`}
             </Text>
           )}
@@ -159,12 +157,12 @@ const s = StyleSheet.create({
   tileImg: { width: '92%', height: '92%' },
   perk: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'stretch', marginTop: 2, marginBottom: 2, paddingHorizontal: 4 },
   perkIcon: { width: 28, height: 27 },
-  perkTitle: { fontFamily: HEAD, color: '#3f7a2e', fontSize: 16, marginBottom: 1 },
-  perkDesc: { fontFamily: BODY, color: INK, fontSize: 12.5, lineHeight: 13 },
+  perkTitle: { fontFamily: BODY, color: '#3f7a2e', fontSize: 14, marginBottom: 1 },
+  perkDesc: { fontFamily: BODY, color: INK, fontSize: 13, lineHeight: 16 },
   row: { flexDirection: 'row', gap: 6 },
   renameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   input: {
-    width: 120, textAlign: 'center', fontFamily: PIXEL_FONT, fontSize: 10, color: INK, backgroundColor: '#fff6df',
+    width: 120, textAlign: 'center', fontFamily: BODY, fontSize: 10, color: INK, backgroundColor: '#fff6df',
     borderWidth: 2, borderColor: '#c99555', borderRadius: 8, paddingVertical: 6, outlineStyle: 'none',
   },
 });

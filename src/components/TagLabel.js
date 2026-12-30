@@ -2,8 +2,8 @@ import React from 'react';
 import { View, Text, Image, StyleSheet, Platform } from 'react-native';
 import { BOOK_TAG } from '../engine/assets';
 
-const HEAD = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
-const BODY = Platform.select({ web: "'PatrickHand', Georgia, serif", default: 'PatrickHand' });
+const HEAD = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
+const BODY = Platform.select({ web: 'Nunito', default: 'Nunito' });
 
 // A hanging paper tag with a name and a line under it (hover labels on shelves).
 export default function TagLabel({ title, sub, style }) {
@@ -22,6 +22,6 @@ const styles = StyleSheet.create({
   wrap: { width: 138, height: 69, alignItems: 'center', justifyContent: 'center' },
   img: { position: 'absolute', width: 138, height: 69 },
   text: { marginLeft: 20, marginTop: 2, alignItems: 'center', maxWidth: 96 },
-  title: { fontFamily: HEAD, fontSize: 14, color: '#4a2a10' },
-  sub: { fontFamily: BODY, fontSize: 12, color: '#8a5a24' },
+  title: { fontFamily: 'Nunito', fontSize: 12, color: '#4a2a10' },
+  sub: { fontFamily: BODY, fontSize: 10.5, color: '#8a5a24' },
 });

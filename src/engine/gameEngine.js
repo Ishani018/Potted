@@ -1,3 +1,4 @@
+import { GARDEN_GIFT } from './gardens';
 import { GROWTH_TIMERS, PEST_CONFIG, POTTED_FLOWERS, growthCooldownMs, pickPestType } from '../constants/gameData';
 
 // ─── Slot factory ─────────────────────────────────────────────────────────────
@@ -23,6 +24,7 @@ export function plantSeed(slot, flowerKey) {
   return {
     ...slot,
     flowerKey,
+    picked: 0,
     stage: 0,
     plantedAt: now,
     lastWatered: null, // null = thirsty now, so a fresh seed can be watered immediately
@@ -58,13 +60,16 @@ export function msUntilThirsty(slot, now = Date.now()) {
 
 // ─── Watering — advances one stage if thirsty ─────────────────────────────────
 // eff: the room's pet effects (see petEffects.roomPetEffects), optional.
-export function waterPlant(slot, eff) {
+// Your very first flower is quick, so you see one bloom straight away: FIRST_MS between waterings.
+export const FIRST_MS = 12000;
+export function waterPlant(slot, eff, first) {
   const now = Date.now();
   if (!slot.flowerKey) return slot;
   if (slot.pest) return slot; // pest blocks growth until it's shooed away
   // Watering a wilting plant always revives it (and advances if it was thirsty).
   if (!isThirsty(slot, now) && !slot.wilting) return slot; // not ready yet — no-op
 
+  // (a wilted plant perks up and grows all the same: someone who looks in once a day still gets flowers)
   const max = maxStageFor(slot.type, slot.flowerKey);
   const wasBud = slot.stage === 1; // bud-stage watering grants the harvest bonus
   const nextStage = Math.min(slot.stage + 1, max);
@@ -73,7 +78,7 @@ export function waterPlant(slot, eff) {
     ...slot,
     stage: nextStage,
     lastWatered: now,
-    cooldown: Math.round(growthCooldownMs(slot.flowerKey) * (eff?.cooldownMult ?? 1)),
+    cooldown: first ? FIRST_MS : Math.round(growthCooldownMs(slot.flowerKey) * (eff?.cooldownMult ?? 1)),
     wilting: false,
     _budWatered: slot._budWatered || wasBud,
   };
@@ -88,7 +93,8 @@ export function tickSlot(slot, now, eff) {
   if (fullyGrown) {
     return slot.wilting ? { ...slot, wilting: false } : slot;
   }
-  const since = now - (slot.lastWatered ?? slot.plantedAt ?? now);
+  // it droops once it has been thirsty that long, not that long after its last drink
+  const since = now - (slot.lastWatered != null ? slot.lastWatered + (slot.cooldown ?? growthCooldownMs(slot.flowerKey)) : slot.plantedAt ?? now);
   const shouldWilt = since >= GROWTH_TIMERS.wiltAfter * (eff?.wiltMult ?? 1);
   if (shouldWilt === slot.wilting) return slot;
   return { ...slot, wilting: shouldWilt };
@@ -99,14 +105,21 @@ export function tickSlot(slot, now, eff) {
 // them for coins at the market. Potted flowers give 1 (2 with the bud-watered
 // bonus); hanging plants give 1 and stop their passive coin trickle (the pot
 // stays on the hook, empty). Returns how many flowers and the cleared slot.
-export function harvestPlant(slot) {
+// A plant blooms PICKINGS times: after a picking it drops back to a young plant and grows on, and after the last one the pot is empty again.
+export const PICKINGS = 3;
+export const pickingsLeft = (slot) => Math.max(1, PICKINGS - (slot?.picked ?? 0));
+export function harvestPlant(slot, eff) {
   const max = maxStageFor(slot.type, slot.flowerKey);
   if (!slot.flowerKey || slot.stage < max) {
     return { flowerKey: null, amount: 0, slot };
   }
-  const amount = slot.type === 'potted' && slot._budWatered ? 2 : 1;
-  const cleared = createEmptySlot(slot.slotId, slot.room, slot.type, slot.hasPot);
-  return { flowerKey: slot.flowerKey, amount, slot: cleared };
+  const gift = GARDEN_GIFT[slot.room];
+  const amount = 2 + (slot.type === 'potted' ? gift?.pot ?? 0 : gift?.hang ?? 0);
+  const picked = (slot.picked ?? 0) + 1;
+  const rest = picked < PICKINGS
+    ? { ...slot, stage: 1, picked, lastWatered: Date.now(), cooldown: Math.round(growthCooldownMs(slot.flowerKey) * (eff?.cooldownMult ?? 1)), wilting: false, _budWatered: false }
+    : createEmptySlot(slot.slotId, slot.room, slot.type, slot.hasPot);
+  return { flowerKey: slot.flowerKey, amount, slot: rest };
 }
 
 // ─── Passive hanging coin trickle ─────────────────────────────────────────────

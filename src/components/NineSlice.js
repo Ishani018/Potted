@@ -5,7 +5,7 @@ import { View, Image } from 'react-native';
 // native size, the edges and middle stretch. `src` = image, `sw`/`sh` = its pixel
 // size, `inset` = corner size in image px. Children render on top, inside.
 export default function NineSlice({ src, sw, sh, inset, width, height, scale = 1, style, children, pointerEvents }) {
-  const c = inset * scale;                       // corner size on screen
+  const c = Math.round(inset * scale); scale = c / inset;   // corner size on screen, whole units so no hairlines show
   const W = width, H = height;
   const midW = Math.max(0, W - 2 * c), midH = Math.max(0, H - 2 * c);
   const srcMidW = sw - 2 * inset, srcMidH = sh - 2 * inset;
@@ -26,7 +26,7 @@ export default function NineSlice({ src, sw, sh, inset, width, height, scale = 1
   return (
     <View style={[{ width: W, height: H }, style]} pointerEvents={pointerEvents}>
       {rows.map((r, ri) => cols.map((cl, ci) => (
-        <View key={`${ri}${ci}`} pointerEvents="none" style={{ position: 'absolute', left: cl.x, top: r.y, width: cl.w, height: r.h, overflow: 'hidden' }}>
+        <View key={`${ri}${ci}`} pointerEvents="none" style={{ position: 'absolute', left: cl.x, top: r.y, width: cl.w + (ci < 2 ? 0.6 : 0), height: r.h + (ri < 2 ? 0.6 : 0), overflow: 'hidden' }}>
           <Image
             source={src}
             style={{ position: 'absolute', left: -cl.o * cl.k, top: -r.o * r.k, width: sw * cl.k, height: sh * r.k }}

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
+import { stagePan } from '../engine/stage';
 import { PEST_IMAGES } from '../engine/pestImages';
 import { pestInfo } from '../constants/gameData';
 
@@ -89,7 +90,7 @@ export default function Pest({ type, size, cx, cy, onClear, armed = false, inter
     if (!st.done) Animated.timing(prog, { toValue: 0, duration: 160, useNativeDriver: N }).start();
   };
 
-  const responder = useMemo(() => PanResponder.create({
+  const responder = useMemo(() => stagePan({
     onStartShouldSetPanResponder: () => !st.done && gate.current.interactive && !gate.current.armed,
     onMoveShouldSetPanResponder: () => !st.done && gate.current.interactive && !gate.current.armed,
     onPanResponderTerminationRequest: () => false,

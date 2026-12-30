@@ -1,13 +1,14 @@
 import { useGame } from '../context/GameContext';
+import { GARDEN_BASE } from '../engine/gardens';
 import Room1Screen from './Room1Screen';
 import Room2Screen from './Room2Screen';
 import Room3Screen from './Room3Screen';
 
+const LAYOUT = { 1: Room1Screen, 2: Room2Screen, 3: Room3Screen };
+
 export default function GardenScreen({ navigation }) {
   const { state } = useGame();
-  const room = state.player.currentRoom;
-
-  if (room === 2) return <Room2Screen navigation={navigation} />;
-  if (room === 3) return <Room3Screen navigation={navigation} />;
-  return <Room1Screen navigation={navigation} />;
+  const room = GARDEN_BASE[state.player.currentRoom] ? state.player.currentRoom : 1;
+  const Layout = LAYOUT[GARDEN_BASE[room]];
+  return <Layout key={room} navigation={navigation} room={room} />;
 }

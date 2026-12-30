@@ -1,0 +1,1 @@
+sofa,armchair,wingback,rocker,chair,chair2,bench,coffeetable,roundtable,diningtable,console,desk,sidetable,nightstand,lamp,dresser,bigdresser,tvstand,bookshelf,cabinet,hutch,wardrobe,vanity,mirror,bed,bed2,coatrack,potrack,sink,stove,fridge,fireplace,window,rug,rugoval,runner,bath,toilet,basin,towelrail,bathmirror,hood,wallshelf,ladder,worktop

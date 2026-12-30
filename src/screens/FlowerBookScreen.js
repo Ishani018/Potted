@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { useGame } from '../context/GameContext';
-import { SET_UI, POTTED_PLANT_IMAGES, HANGING_PLANT_IMAGES, UI_IMAGES, TRADE_IMAGES, PET_IMAGES, PAINTING_IMAGES, BOOK_DIVIDER } from '../engine/assets';
+import PlantPic from '../components/PlantPic';
+import { SET_UI, POTTED_PLANT_IMAGES, HANGING_PLANT_IMAGES, UI_IMAGES, TRADE_IMAGES, PET_IMAGES, PAINTING_IMAGES } from '../engine/assets';
+import { SPRIG, SPRIG_SKETCH, BLOOM, BOOK_ART } from '../engine/flowers';
 import {
   SEED_LOCKS,
   FLOWER_BOOK, RARE_BOOK, POTTED_FLOWERS, HANGING_PLANTS, BOUQUET_RECIPES, TRADE_FLOWERS, seedType,
@@ -10,15 +12,14 @@ import {
 import BouquetArt from '../components/BouquetArt';
 import BackSign from '../components/BackSign';
 import CareGuide from '../components/CareGuide';
-import BookFrame from '../components/BookFrame';
+import BookFrame, { BookTable } from '../components/BookFrame';
 import BookCustomers from '../components/BookCustomers';
 import BookPets from '../components/BookPets';
 import BookPaintings from '../components/BookPaintings';
-import { RibbonTitle, BODY, HEAD, SOFT } from '../components/BookParts';
+import { BookTabs, BODY, HEAD, SOFT } from '../components/BookParts';
 import Portrait from '../components/Portrait';
 import TileFrame from '../components/TileFrame';
-import AdventureResult from '../components/AdventureResult';
-import { BookProvider, useBook, CHAPTERS } from '../components/BookNav';
+import { BookProvider, BookSpreads, useBook, CHAPTERS } from '../components/BookNav';
 
 // Garden journal — an open journal you turn page by page (arrows, swipe, or the
 // contents page): Flowers, Bouquets, Care (3 spreads), Customers, Pets, Paintings.
@@ -38,48 +39,27 @@ function flowerName(key) {
   return POTTED_FLOWERS[key]?.name ?? HANGING_PLANTS[key]?.name ?? key;
 }
 
-// [{ img, label }] for each growth stage, seed → full bloom.
-function stageImages(key) {
-  if (seedType(key) === 'hanging') {
-    const imgs = HANGING_PLANT_IMAGES[key] ?? [];
-    return [
-      { img: HANGING_PLANT_IMAGES._seedVisible, label: 'Seed' },
-      { img: imgs[0], label: 'Bud' },
-      { img: imgs[1], label: 'Full' },
-    ];
-  }
-  const imgs = POTTED_PLANT_IMAGES[key] ?? [];
-  if (POTTED_FLOWERS[key]?.rare) {
-    // rare plants only have two growth stages
-    return [
-      { img: POTTED_PLANT_IMAGES._seedVisible, label: 'Seed' },
-      { img: imgs[0], label: 'Bud' },
-      { img: imgs[1], label: 'Full' },
-    ];
-  }
-  return [
-    { img: POTTED_PLANT_IMAGES._seedVisible, label: 'Seed' },
-    { img: imgs[0], label: 'Bud' },
-    { img: imgs[1], label: 'Bloom' },
-    { img: imgs[2], label: 'Full' },
-  ];
-}
-
-function bloomImage(key) {
-  const stages = stageImages(key);
-  return stages[stages.length - 1].img;
+// The growth stages of a plant, seed to full bloom.
+function stagesOf(key) {
+  const short = seedType(key) === 'hanging' ? false : POTTED_FLOWERS[key]?.rare;
+  return (short ? ['Seed', 'Bud', 'Full'] : ['Seed', 'Bud', 'Bloom', 'Full']).map((label, stage) => ({ label, stage }));
 }
 
 // Close-up of just the bloom (the market art) — fills a tile far better than the
 // whole potted plant, which is mostly empty space. Falls back to the plant image.
 function flowerArt(key) {
-  return TRADE_IMAGES[TRADE_FLOWERS[key]?.img] ?? bloomImage(key);
+  return BLOOM[key];
 }
 
 export default function FlowerBookScreen({ navigation, route }) {
   return (
     <BookProvider startKey={route?.params?.tab ?? 'flowers'}>
-      <FlowerBookPages navigation={navigation} />
+      <View style={styles.root}>
+        <BookTable>
+          <BookSpreads>{() => <FlowerBookPages openCare={(k) => navigation.navigate('Home', { pet: k })} />}</BookSpreads>
+        </BookTable>
+        <BackSign onPress={() => navigation.goBack()} />
+      </View>
     </BookProvider>
   );
 }
@@ -99,6 +79,12 @@ function chapterIcon(key) {
   }
 }
 
+// The flowers taped to the title page, back to front.
+const POSY = [
+  { k: 'petunia', x: -46, y: 4, r: '-24deg' }, { k: 'jasmine', x: 46, y: 2, r: '24deg' },
+  { k: 'rose', x: -20, y: -4, r: '-9deg' }, { k: 'daisy', x: 22, y: -2, r: '10deg' },
+];
+
 // Left page: the book's title and what you've collected. Right page: the contents.
 function ContentsPages({ found, bouquetsFound }) {
   const { state } = useGame();
@@ -116,29 +102,23 @@ function ContentsPages({ found, bouquetsFound }) {
     <BookFrame
       left={(
         <View style={styles.coverPage}>
-          <Text style={styles.coverSmall}>The</Text>
-          <Text style={styles.coverTitle}>Garden</Text>
-          <Text style={styles.coverTitle}>Journal</Text>
+          <Text style={styles.coverTitle}>Garden Journal</Text>
           <Text style={styles.coverSub}>all about your nursery</Text>
-          <Image source={BOOK_DIVIDER} style={styles.coverDivider} resizeMode="contain" />
-          <View style={styles.coverArtRow}>
-            <Image source={PET_IMAGES.george} style={styles.coverPet} resizeMode="contain" />
-            <Image source={UI_IMAGES.bouquetmixed} style={styles.coverBouquet} resizeMode="contain" />
-            <Image source={bloomImage(FLOWER_BOOK[0].key)} style={styles.coverBloom} resizeMode="contain" />
+          <View style={styles.posy}>
+            {POSY.map((q) => <Image key={q.k} source={SPRIG[q.k]} resizeMode="contain" style={[styles.posyStem, { transform: [{ translateX: q.x }, { translateY: q.y }, { rotate: q.r }] }]} />)}
+            <Image source={BOOK_ART.tape} style={styles.posyTape} resizeMode="contain" />
           </View>
-          <Text style={styles.coverHint}>turn the page, or swipe</Text>
         </View>
       )}
       right={(
         <View style={styles.pageInner}>
-          <View style={{ marginTop: 2, marginBottom: 8 }}><RibbonTitle width={236} size={24}>Contents</RibbonTitle></View>
+          <Text style={[styles.headTitle, { marginBottom: 6 }]}>Contents</Text>
           {CHAPTERS.map((c) => (
             <TouchableOpacity key={c.key} onPress={() => goTo(c.page)} activeOpacity={0.6} style={styles.contentsRow}>
               <View style={styles.contentsIcon}>{chapterIcon(c.key)}</View>
               <Text style={styles.contentsName}>{c.title}</Text>
               <View style={{ flex: 1 }} />
               <Text style={styles.contentsCount}>{counts[c.key] ?? ''}</Text>
-              <Text style={styles.contentsPage}>{c.page + 1}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -191,7 +171,7 @@ const Row = ({ k, v }) => (
   <View style={styles.statRow}><Text style={styles.statKey}>{k}</Text><Text style={styles.statVal}>{v}</Text></View>
 );
 
-function FlowerBookPages({ navigation }) {
+function FlowerBookPages({ openCare }) {
   const { state } = useGame();
   const { info } = useBook();
   const tab = info.key;
@@ -215,16 +195,13 @@ function FlowerBookPages({ navigation }) {
   const hours = (FLOWER_GROWTH[selected]?.hours ?? 3) * 3600000;
 
   return (
-    <View style={styles.root}>
-      <BackSign onPress={() => navigation.goBack()} />
-      <AdventureResult />
-
+    <>
       {tab === 'contents' ? (
         <ContentsPages found={found} bouquetsFound={BOUQUET_RECIPES.filter((r) => bouquetBook[r.id]).length} />
       ) : tab === 'customers' ? (
         <BookCustomers />
       ) : tab === 'pets' ? (
-        <BookPets />
+        <BookPets onCare={openCare} />
       ) : tab === 'paintings' ? (
         <BookPaintings />
       ) : tab === 'care' ? (
@@ -236,7 +213,7 @@ function FlowerBookPages({ navigation }) {
         left={(
         <View style={styles.pageInner}>
           <PageHead title={info.title} have={found} total={base.length} what={isRare ? 'found' : 'discovered'} />
-          <FitGrid items={list} cols={4} render={(f, tw) => {
+          <FitGrid items={list} cols={4} gap={4} aspect={1.22} render={(f, tw) => {
             const isFound = !!book[f.key];
             const isSel = f.key === selected;
             const seedLocked = SEED_LOCKS && !isRare && !isFound && level < seedUnlockLevel(f.key);
@@ -244,7 +221,7 @@ function FlowerBookPages({ navigation }) {
               <TouchableOpacity style={styles.tile} onPress={() => setSelected(f.key)} activeOpacity={0.75}>
                 <TileFrame state={isSel ? 'selected' : isFound ? 'found' : seedLocked ? 'locked' : 'empty'} />
                 {!seedLocked && (
-                  <Image source={flowerArt(f.key)} style={[{ width: tw * 0.72, height: tw * 0.72 }, !isFound && styles.silhouette]} resizeMode="contain" />
+                  <Image source={isFound ? SPRIG[f.key] : SPRIG_SKETCH[f.key]} style={{ width: tw * 0.86, height: tw * 1.12 }} resizeMode="contain" />
                 )}
                 {seedLocked && <Text style={styles.tileLevel}>Lv {seedUnlockLevel(f.key)}</Text>}
                 {isFound && <Heart id={'book:' + f.key} size={Math.max(14, tw * 0.26)} style={styles.tileHeart} />}
@@ -255,33 +232,39 @@ function FlowerBookPages({ navigation }) {
         )}
         right={(
           <ScrollView style={styles.pageInner} contentContainerStyle={styles.detail} showsVerticalScrollIndicator={false}>
-            <View style={styles.nameRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{unlocked ? flowerName(selected) : 'Not found yet'}</Text>
-                <Text style={styles.tagline}>{type === 'hanging' ? 'Hanging pot' : 'Shelf pot'}{isRare ? ' · Rare' : ''}</Text>
+            <View style={styles.specimen}>
+              <View style={styles.stemBox}>
+                <Image source={unlocked ? SPRIG[selected] : SPRIG_SKETCH[selected]} style={styles.stem} resizeMode="contain" />
+                <Image source={BOOK_ART.tape} style={styles.stemTape} resizeMode="contain" />
               </View>
-              {unlocked && <Heart id={'book:' + selected} size={26} />}
-            </View>
-            <View style={styles.hero}>
-              <View style={[styles.heroGlow, !unlocked && styles.heroGlowLocked]} />
-              <Image source={flowerArt(selected)} style={[styles.heroImg, !unlocked && styles.silhouette]} resizeMode="contain" />
-            </View>
-
-            {unlocked ? (
-              <>
-                <View style={styles.stageRow}>
-                  {stageImages(selected).map((st, i) => (
-                    <React.Fragment key={st.label}>
-                      {i > 0 && <Text style={styles.stageArrow}>›</Text>}
-                      <View style={styles.stage}>
-                        <Image source={st.img} style={styles.stageImg} resizeMode="contain" />
-                        <Text style={styles.stageLabel}>{st.label}</Text>
-                      </View>
-                    </React.Fragment>
-                  ))}
+              <View style={{ flex: 1 }}>
+                <View style={styles.nameRow}>
+                  <Text style={[styles.name, { flex: 1 }]}>{unlocked ? flowerName(selected) : 'Not found yet'}</Text>
+                  {unlocked && <Heart id={'book:' + selected} size={24} />}
                 </View>
-                <Text style={styles.blurb}>{entry.blurb}</Text>
-                <Text style={styles.tip}><Text style={styles.tipKey}>Tip  </Text>{entry.tip}</Text>
+                <Text style={styles.tagline}>{isRare ? 'Rare, ' : ''}{type === 'hanging' ? 'for a hanging pot' : 'for a shelf pot'}</Text>
+                {unlocked ? (
+                  <Text style={styles.blurb}>{entry.blurb}</Text>
+                ) : (
+                  <>
+                    <Text style={styles.blurb}>Grow one to full bloom to fill in this page.</Text>
+                    <Text style={styles.tip}>
+                      {isRare
+                        ? 'Pets sometimes bring its seed home from an adventure.'
+                        : !SEED_LOCKS || level >= seedUnlockLevel(selected)
+                        ? 'The seeds are waiting for you at the nursery.'
+                        : `Its seeds unlock at level ${seedUnlockLevel(selected)}.`}
+                    </Text>
+                  </>
+                )}
+              </View>
+            </View>
+            {unlocked && (
+              <>
+                <Text style={styles.tip}>{entry.tip}</Text>
+                <View style={styles.stageRow}>
+                  {stagesOf(selected).map((st) => <PlantPic key={st.label} plantKey={selected} stage={st.stage} w={54} h={64} />)}
+                </View>
                 <View style={styles.stats}>
                   <Row k="Water every" v={formatDuration(hours)} />
                   <Row k="Blooms in" v={formatDuration(hours * (type === 'hanging' || isRare ? 1 : 2))} />
@@ -289,23 +272,12 @@ function FlowerBookPages({ navigation }) {
                   <Row k="First bloom" v={new Date(record.firstAt).toLocaleDateString()} />
                 </View>
               </>
-            ) : (
-              <>
-                <Text style={styles.lockedHint}>Grow one to full bloom to fill in this page.</Text>
-                <Text style={styles.lockedLevel}>
-                  {isRare
-                    ? 'Pets sometimes bring its seed home from an adventure.'
-                    : !SEED_LOCKS || level >= seedUnlockLevel(selected)
-                    ? 'The seeds are waiting for you at the nursery.'
-                    : `Its seeds unlock at level ${seedUnlockLevel(selected)}.`}
-                </Text>
-              </>
             )}
           </ScrollView>
         )}
       />
       )}
-    </View>
+    </>
   );
 }
 
@@ -327,7 +299,7 @@ function BouquetPages({ found, selected, onSelect }) {
           return (
             <TouchableOpacity style={styles.tile} onPress={() => onSelect(r.id)} activeOpacity={0.75}>
               <TileFrame state={r.id === selected ? 'selected' : got ? 'found' : 'empty'} />
-              {got ? <BouquetArt flowers={r.flowers} size={tw * 0.66} fancy /> : <Text style={styles.recipeQ}>?</Text>}
+              {got ? <BouquetArt flowers={r.flowers} size={tw * 0.66} fancy /> : <Image source={UI_IMAGES.bouquetmixed} style={[{ width: tw * 0.6, height: tw * 0.66 }, styles.unknown]} resizeMode="contain" />}
               {got && <Heart id={'book:' + r.id} size={Math.max(14, tw * 0.24)} style={styles.tileHeart} />}
             </TouchableOpacity>
           );
@@ -368,7 +340,7 @@ function BouquetPages({ found, selected, onSelect }) {
             </>
           ) : (
             <>
-              <View style={styles.hero}><View style={[styles.heroGlow, styles.heroGlowLocked]} /><Text style={styles.heroQ}>?</Text></View>
+              <View style={[styles.hero, { height: 130 }]}><Image source={UI_IMAGES.bouquetmixed} style={[{ width: 112, height: 124 }, styles.unknown]} resizeMode="contain" /></View>
               <Text style={styles.blurb}>{recipe.hint}</Text>
               <Text style={styles.lockedHint}>Tie the right 3 flowers at the bouquet table to find it.</Text>
             </>
@@ -384,62 +356,69 @@ const PAPER = '#f3e3c0';
 
 const styles = StyleSheet.create({
   coverPage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  coverSmall: { fontFamily: HEAD, fontSize: 18, color: SOFT, marginBottom: 0 },
-  coverTitle: { fontFamily: HEAD, fontSize: 36, fontWeight: 'bold', color: '#7a3e1a', lineHeight: 38 },
+  posy: { width: 200, height: 206, alignItems: 'center', justifyContent: 'flex-end', marginTop: 6 },
+  posyStem: { position: 'absolute', bottom: 0, width: 138, height: 184 },
+  posyTape: { width: 92, height: 37, marginBottom: 22 },
+  specimen: { flexDirection: 'row', gap: 10 },
+  stemBox: { width: 108, height: 146, alignItems: 'center' },
+  stem: { width: 108, height: 144 },
+  stemTape: { position: 'absolute', bottom: 16, width: 50, height: 20, transform: [{ rotate: '-7deg' }] },
+  coverTitle: { fontFamily: HEAD, fontSize: 31, color: '#7a3e1a', lineHeight: 36 },
   coverDivider: { width: 200, height: 20, marginTop: 4 },
-  coverSub: { fontFamily: BODY, fontSize: 16, color: INK, marginBottom: 8 },
+  coverSub: { fontFamily: BODY, fontSize: 14, color: INK, marginBottom: 8 },
   coverArtRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, marginVertical: 8 },
   coverPet: { width: 62, height: 56 },
   coverBouquet: { width: 78, height: 84 },
   coverBloom: { width: 62, height: 70 },
-  coverHint: { fontFamily: BODY, fontSize: 12.5, color: SOFT },
-  contentsRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
+  coverHint: { fontFamily: BODY, fontSize: 11, color: SOFT },
+  contentsRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2.5 },
   contentsIcon: { width: 34, alignItems: 'center', marginRight: 6 },
-  contentsName: { fontFamily: HEAD, fontSize: 21, color: INK },
-  contentsCount: { fontFamily: BODY, fontSize: 13, color: SOFT, marginRight: 8, marginBottom: 1 },
-  contentsPage: { fontFamily: HEAD, fontSize: 18, color: '#7a3e1a', width: 20, textAlign: 'right' },
-  root: { flex: 1, backgroundColor: '#2a1608', alignItems: 'center', justifyContent: 'center' },
+  contentsName: { fontFamily: HEAD, fontSize: 19.5, color: INK },
+  contentsCount: { fontFamily: BODY, fontSize: 13, color: SOFT },
+  contentsPage: { fontFamily: HEAD, fontSize: 17, color: '#7a3e1a', width: 20, textAlign: 'right' },
+  root: { flex: 1, backgroundColor: '#8a5530', alignItems: 'center', justifyContent: 'center' },
 
   pageInner: { flex: 1 },
 
   // page heading
-  head: { alignItems: 'center', marginBottom: 8 },
-  headTitle: { fontFamily: HEAD, fontSize: 26, fontWeight: 'bold', color: '#7a3e1a', lineHeight: 28 },
-  headBarRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3, alignSelf: 'stretch', paddingHorizontal: 6 },
-  headBar: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#e3cf9c', borderWidth: 1, borderColor: '#cdae78', overflow: 'hidden' },
+  head: { marginBottom: 4 },
+  headTitle: { fontFamily: HEAD, fontSize: 24.5, color: '#7a3e1a', lineHeight: 28 },
+  headBarRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2, alignSelf: 'stretch' },
+  headBar: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#ead9ae', overflow: 'hidden' },
   headFill: { height: '100%', backgroundColor: '#6a9a3a' },
-  headCount: { fontFamily: HEAD, fontSize: 13, color: SOFT },
+  headCount: { fontFamily: BODY, fontSize: 13, color: SOFT },
 
   // tiles
   tile: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tileHeart: { position: 'absolute', right: 4, top: 4 },
-  tileLevel: { position: 'absolute', bottom: 8, alignSelf: 'center', fontFamily: HEAD, color: '#5a3410', fontSize: 13 },
-  recipeQ: { fontFamily: HEAD, fontSize: 26, fontWeight: 'bold', color: '#c4a56e' },
+  tileLevel: { position: 'absolute', bottom: 8, alignSelf: 'center', fontFamily: 'Nunito', color: '#5a3410', fontSize: 11 },
+  recipeQ: { fontFamily: HEAD, fontSize: 24.5, color: '#c4a56e' },
+  unknown: { tintColor: '#b99a68', opacity: 0.4 },
   silhouette: { tintColor: '#4a3a28', opacity: 0.35 },
 
   // detail page
   detail: { alignItems: 'stretch', paddingBottom: 8 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  name: { fontFamily: HEAD, fontSize: 25, fontWeight: 'bold', color: INK },
-  tagline: { fontFamily: HEAD, color: SOFT, fontSize: 14 },
+  name: { fontFamily: HEAD, fontSize: 23, color: INK },
+  tagline: { fontFamily: BODY, color: SOFT, fontSize: 13 },
   hero: { height: 92, alignItems: 'center', justifyContent: 'center', marginVertical: 2 },
-  heroGlow: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: '#fbeab0', borderWidth: 3, borderColor: '#ecd48a' },
-  heroGlowLocked: { backgroundColor: '#e6d6b0', borderColor: '#d2bd90' },
+  heroGlow: { position: 'absolute', width: 84, height: 84, borderRadius: 42, backgroundColor: '#f6e2a8' },
+  heroGlowLocked: { backgroundColor: '#efe0ba' },
   heroImg: { width: 76, height: 76 },
-  heroQ: { position: 'absolute', fontFamily: HEAD, fontSize: 40, fontWeight: 'bold', color: '#c4a56e' },
+  heroQ: { position: 'absolute', fontFamily: HEAD, fontSize: 37, color: '#c4a56e' },
   stageRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4, marginVertical: 4 },
   stage: { alignItems: 'center' },
   stageImg: { width: 36, height: 42 },
-  stageArrow: { fontFamily: HEAD, fontSize: 20, color: '#b98a4e', marginTop: -10 },
-  stageLabel: { fontFamily: HEAD, color: SOFT, fontSize: 13, marginTop: 1 },
+  stageArrow: { fontFamily: HEAD, fontSize: 18.5, color: '#cbb08a', marginTop: -10 },
+  stageLabel: { fontFamily: 'Nunito', color: SOFT, fontSize: 11, marginTop: 1 },
   recipeImg: { width: 38, height: 38 },
-  blurb: { fontFamily: HEAD, color: INK, fontSize: 15, lineHeight: 18, marginTop: 2 },
-  tip: { fontFamily: HEAD, color: '#4a6a22', fontSize: 14, lineHeight: 17, marginTop: 4 },
+  blurb: { fontFamily: BODY, color: INK, fontSize: 14, lineHeight: 18, marginTop: 4 },
+  tip: { fontFamily: BODY, color: '#4a6a22', fontSize: 13, lineHeight: 17, marginTop: 4 },
   tipKey: { fontWeight: 'bold', color: '#2f5a22' },
-  stats: { marginTop: 6 },
-  statRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#d9bd86', paddingVertical: 3 },
-  statKey: { fontFamily: HEAD, color: SOFT, fontSize: 14 },
-  statVal: { fontFamily: HEAD, color: INK, fontSize: 14, fontWeight: 'bold' },
-  lockedHint: { fontFamily: HEAD, color: SOFT, fontSize: 15, textAlign: 'center', marginTop: 4 },
-  lockedLevel: { fontFamily: HEAD, color: '#a08860', fontSize: 14, textAlign: 'center', marginTop: 4 },
+  stats: { marginTop: 4, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+  statRow: { flexDirection: 'row', justifyContent: 'space-between', width: '46%', paddingVertical: 1.5 },
+  statKey: { fontFamily: BODY, color: SOFT, fontSize: 12 },
+  statVal: { fontFamily: HEAD, color: INK, fontSize: 12 },
+  lockedHint: { fontFamily: BODY, color: SOFT, fontSize: 14, marginTop: 4 },
+  lockedLevel: { fontFamily: 'Nunito', color: '#a08860', fontSize: 12, textAlign: 'center', marginTop: 4 },
 });

@@ -1,18 +1,19 @@
 import React from 'react';
-import { View, Text, Image, Platform } from 'react-native';
-import { BUBBLE_WIDE } from '../engine/assets';
+import { View, Text } from 'react-native';
+import { HEAD_FONT } from './PaintedButton';
 
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
-
-// A painted speech bubble with a tail. `width` is its width in screen pixels; the height follows the picture.
-// flip mirrors the picture so the tail sits on the left (the text is never mirrored)
+// What somebody says: warm paper with one ink line, just as big as the words need, and a small tail pointing at whoever speaks.
+// `width` is the most it may take; it grows upwards from the tail, so the tail always stays by the speaker.
+// flip: the tail is on the left instead of the right.
+const PAPER = '#fffaf0', INK = '#4a2b1a', LINE = 1.8, TAIL = 13;
 export default function Bubble({ width, text, style, flip }) {
-  const height = width * BUBBLE_WIDE.h / BUBBLE_WIDE.w;
+  const height = width * 0.414, size = Math.max(12.5, Math.min(19, width * 0.066)), side = flip ? 'left' : 'right';
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', width, height }, style]}>
-      <Image source={BUBBLE_WIDE.src} resizeMode="stretch" style={{ position: 'absolute', left: 0, top: 0, width, height, transform: flip ? [{ scaleX: -1 }] : undefined }} />
-      <View style={{ position: 'absolute', left: flip ? width * 0.07 : width * 0.12, top: height * 0.1, width: width * 0.78, height: height * 0.64, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontFamily: SERIF, fontSize: Math.max(10, Math.min(20, width * 0.058)), width: '100%', color: '#4a2a10', textAlign: 'center' }}>{text}</Text>
+    <View pointerEvents="none" style={[{ position: 'absolute', width, height, justifyContent: 'flex-end', alignItems: flip ? 'flex-start' : 'flex-end' }, style]}>
+      <View style={{ maxWidth: width, marginBottom: TAIL, backgroundColor: PAPER, borderWidth: LINE, borderColor: INK, borderRadius: 18, paddingHorizontal: 16, paddingTop: 9, paddingBottom: 10, shadowColor: '#3a2012', shadowOpacity: 0.22, shadowRadius: 5, shadowOffset: { width: 0, height: 3 } }}>
+        <Text style={{ fontFamily: HEAD_FONT, fontSize: size, lineHeight: size * 1.3, color: '#4a2a10', textAlign: 'center' }}>{text}</Text>
+        {/* the tail: a small turned square whose inner half covers the line of the paper */}
+        <View style={{ position: 'absolute', bottom: -TAIL * 0.62, [side]: width * 0.17, width: TAIL, height: TAIL, backgroundColor: PAPER, borderRightWidth: LINE, borderBottomWidth: LINE, borderColor: INK, borderBottomRightRadius: 3, transform: [{ rotate: '45deg' }] }} />
       </View>
     </View>
   );

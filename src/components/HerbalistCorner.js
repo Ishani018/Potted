@@ -1,5 +1,7 @@
+import PaintedButton from './PaintedButton';
 import React, { useState } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text, Image, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 import { useGame } from '../context/GameContext';
 import { TRADE_IMAGES, SET_UI, UI_IMAGES } from '../engine/assets';
 import { Skinned } from './NineSlice';
@@ -9,12 +11,13 @@ import { HERBALIST, HERBALIST_TRADES, REMEDIES, TRADE_FLOWERS } from '../constan
 import { dayKey } from '../engine/petEffects';
 import Portrait from './Portrait';
 import RemedyIcon from './RemedyIcon';
+import { useBack } from '../engine/back';
 
 // Granny Mae the herbalist strolls the town map. Tap her to take today's free Bug Balm
 // or swap harvested flowers for more remedies — nothing here is bought with
 // coins. A "!" bubble shows when she has something for you.
 // Position is in the 1376×768 base space (feet on the floor); tune to the art.
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 const INK = '#4a2a10';
 const bw = (key, h) => h * SET_UI[key].w / SET_UI[key].h;
 
@@ -28,6 +31,7 @@ export function useHerbalistFlag() {
 
 export default function HerbalistMenu({ sw, sh, open, setOpen }) {
   const { state, dispatch } = useGame();
+  useBack(open, () => setOpen(false));
   if (!sw || !sh || !open) return null;
 
   const harvested = state.player.harvestedFlowers ?? {};
@@ -69,9 +73,7 @@ export default function HerbalistMenu({ sw, sh, open, setOpen }) {
               <Text style={styles.sub}>{canClaim ? 'A gift from Granny Mae, once a day.' : 'Already taken. Come back tomorrow!'}</Text>
             </View>
             {canClaim ? (
-              <Skinned src={UI_IMAGES.pcBtnGreen} sw={112} sh={80} inset={18} scale={0.5} onPress={() => dispatch({ type: 'CLAIM_DAILY_REMEDY' })} style={{ paddingVertical: 8, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={styles.claimText}>CLAIM</Text>
-              </Skinned>
+              <PaintedButton tone="green" label="Claim" h={36} fontSize={13} onPress={() => dispatch({ type: 'CLAIM_DAILY_REMEDY' })} />
             ) : <Text style={styles.done}>✓</Text>}
           </View>
 
@@ -109,22 +111,22 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 },
   close: { position: 'absolute', right: 8, top: 6, zIndex: 5 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 34 },
-  name: { fontFamily: SERIF, fontSize: 22, color: INK, fontWeight: 'bold' },
-  sub: { fontFamily: SERIF, fontSize: 13, color: '#7a5030' },
-  label: { fontFamily: SERIF, fontSize: 13, color: INK },
-  btnText: { fontFamily: SERIF, fontSize: 15, color: INK, fontWeight: 'bold', textAlign: 'center' },
-  section: { fontFamily: SERIF, fontSize: 16, color: INK },
+  name: { fontFamily: SERIF, fontSize: 20.5, color: INK },
+  sub: { fontFamily: 'Nunito', fontSize: 11, color: '#7a5030' },
+  label: { fontFamily: 'Nunito', fontSize: 11, color: INK },
+  btnText: { fontFamily: SERIF, fontSize: 14, color: INK, textAlign: 'center' },
+  section: { fontFamily: 'Nunito', fontSize: 14, color: INK },
   speech: { backgroundColor: '#fbf0cf', borderRadius: 12, borderWidth: 2, borderColor: '#d2b27a', padding: 10 },
-  speechText: { fontFamily: SERIF, fontSize: 14, color: INK, lineHeight: 19 },
+  speechText: { fontFamily: 'Nunito', fontSize: 12, color: INK, lineHeight: 19 },
   rule: { height: 3, backgroundColor: '#d2b27a', borderRadius: 2 },
   gift: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fbf0cf', borderRadius: 12, borderWidth: 2, borderColor: '#d2b27a', borderStyle: 'dashed', paddingVertical: 8, paddingHorizontal: 10 },
-  giftTitle: { fontFamily: SERIF, fontSize: 16, color: INK, fontWeight: 'bold' },
+  giftTitle: { fontFamily: SERIF, fontSize: 15, color: INK },
   claimText: { ...pixelText(10, '#fff') },
-  done: { fontFamily: SERIF, fontSize: 26, color: '#3c6a28', paddingHorizontal: 10 },
-  trade: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between', backgroundColor: '#e8cf9a', borderRadius: 12, borderWidth: 2, borderColor: '#b98a4e', paddingVertical: 6, paddingHorizontal: 8 },
+  done: { fontFamily: SERIF, fontSize: 24.5, color: '#3c6a28', paddingHorizontal: 10 },
+  trade: { flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'space-between', backgroundColor: '#efe2ca', borderRadius: 12, borderWidth: 2, borderColor: '#cbb08a', paddingVertical: 6, paddingHorizontal: 8 },
   give: { flexDirection: 'row', gap: 6 },
   giveItem: { alignItems: 'center', gap: 2 },
-  arrow: { fontFamily: SERIF, fontSize: 22, color: INK },
+  arrow: { fontFamily: SERIF, fontSize: 20.5, color: INK },
   flower: { width: 28, height: 28 },
   bag: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 });

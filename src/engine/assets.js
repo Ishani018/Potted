@@ -1,51 +1,28 @@
-export const MAIN_BG = require('../../assets/ui_comps/mainscreen.jpeg');
+import { PET_STILLS } from './petFrames';
+import { BLOOM } from './flowers';
+import { UI } from './ui';
+export const MAIN_BG = require('../../assets/homes/street.webp');
 
 // ─── Backgrounds ────────────────────────────────────────────────────────────
 export const ROOM_BGS = {   // one picture per room: no seasons, no wall colours
-  room1: require('../../assets/rooms/greenhouse.png'),
-  room2: require('../../assets/rooms/balcony.png'),
-  room3: require('../../assets/rooms/sunroom.png'),
+  room1: require('../../assets/rooms/greenhouse.webp'),
+  room2: require('../../assets/rooms/balcony.webp'),
+  room3: require('../../assets/rooms/sunroom.webp'),
+  // the flats' gardens: the same three, each in its own colours
+  flat1: require('../../assets/rooms/greenhouse_flat.webp'),
+  flat2: require('../../assets/rooms/balcony_flat.webp'),
+  flat3: require('../../assets/rooms/sunroom_flat.webp'),
 };
-// ─── Potted Plants ───────────────────────────────────────────────────────────
-// stage 0 = potwithseed (shared), 1-3 = growth stages, 4 = dead (marigold3)
+// The grown plants are drawn piece by piece (plants.js); only the seed pictures are left here.
 export const POTTED_PLANT_IMAGES = {
   _seed:        require('../../assets/pottedplants/potwithseed.png'),
   _seedVisible: require('../../assets/pottedplants/potwithseedvisible.png'),
-  _dead:   require('../../assets/pottedplants/marigold3.png'),
-
-  daisy:      [require('../../assets/pottedplants/daisy.png'),      require('../../assets/pottedplants/daisy1.png'),      require('../../assets/pottedplants/daisy2.png'),      require('../../assets/pottedplants/daisy3.png')],
-  snapdragon: [require('../../assets/pottedplants/snapdragon.png'), require('../../assets/pottedplants/snapdragon1.png'), require('../../assets/pottedplants/snapdragon2.png'), require('../../assets/pottedplants/snapdragon3.png')],
-  poppy:      [require('../../assets/pottedplants/poppy.png'),      require('../../assets/pottedplants/poppy1.png'),      require('../../assets/pottedplants/poppy2.png'),      require('../../assets/pottedplants/poppy3.png')],
-  marigold:   [require('../../assets/pottedplants/marigold.png'),   require('../../assets/pottedplants/marigold1.png'),   require('../../assets/pottedplants/marigold2.png'),   require('../../assets/pottedplants/marigold3.png')],
-  peony:      [require('../../assets/pottedplants/peony.png'),      require('../../assets/pottedplants/peony1.png'),      require('../../assets/pottedplants/peony2.png'),      require('../../assets/pottedplants/peony3.png')],
-  hydrenga:   [require('../../assets/pottedplants/hydrenga.png'),   require('../../assets/pottedplants/hydrenga1.png'),   require('../../assets/pottedplants/hydrenga2.png'),   require('../../assets/pottedplants/hydrenga3.png')],
-  rose:       [require('../../assets/pottedplants/rose.png'),       require('../../assets/pottedplants/rose1.png'),       require('../../assets/pottedplants/rose2.png'),       require('../../assets/pottedplants/rose3.png')],
 };
 
-// Rare plants: two growth stages only (bud, full bloom), so just two pictures each.
-Object.assign(POTTED_PLANT_IMAGES, {
-  goldenrose: [require('../../assets/rare/goldenrose_bud.png'), require('../../assets/rare/goldenrose_bloom.png')],
-  moonbell: [require('../../assets/rare/moonbell_bud.png'), require('../../assets/rare/moonbell_bloom.png')],
-  dreamhydrangea: [require('../../assets/rare/dreamhydrangea_bud.png'), require('../../assets/rare/dreamhydrangea_bloom.png')],
-  blushmonstera: [require('../../assets/rare/blushmonstera_bud.png'), require('../../assets/rare/blushmonstera_bloom.png')],
-  midnightlily: [require('../../assets/rare/midnightlily_bud.png'), require('../../assets/rare/midnightlily_bloom.png')],
-  frostrose: [require('../../assets/rare/frostrose_bud.png'), require('../../assets/rare/frostrose_bloom.png')],
-  bleedingheart: [require('../../assets/rare/bleedingheart_bud.png'), require('../../assets/rare/bleedingheart_bloom.png')],
-  ivoryhibiscus: [require('../../assets/rare/ivoryhibiscus_bud.png'), require('../../assets/rare/ivoryhibiscus_bloom.png')],
-});
 
-// ─── Hanging Plants ──────────────────────────────────────────────────────────
-// stage 0 = emptyhangingpotwithseed, 1 = bud, 2 = full, 3 = dead
 export const HANGING_PLANT_IMAGES = {
   _seed:        require('../../assets/hangingplants/emptyhangingpotwithseed.png'),
   _seedVisible: require('../../assets/hangingplants/hangingpotwithseedvisible.png'),
-  _stool:       require('../../assets/hangingplants/potonstool.png'),
-
-  stringofpearls: [require('../../assets/hangingplants/stringofpearls.png'),  require('../../assets/hangingplants/stringofpearls1.png'),  require('../../assets/hangingplants/stringofpearls2.png')],
-  Philodendron:   [require('../../assets/hangingplants/Philodendron.png'),    require('../../assets/hangingplants/Philodendron1 .png'),   require('../../assets/hangingplants/Philodendron2.png')],
-  jasmine:        [require('../../assets/hangingplants/jasmine.png'),         require('../../assets/hangingplants/jasmine1.png'),         require('../../assets/hangingplants/jasmine2.png')],
-  petunia:        [require('../../assets/hangingplants/petunia.png'),         require('../../assets/hangingplants/petunia1.png'),         require('../../assets/hangingplants/petunia2.png')],
-  Bougainvillea:  [require('../../assets/hangingplants/Bougainvillea.png'),   require('../../assets/hangingplants/Bougainvillea1.png'),   require('../../assets/hangingplants/Bougainvillea2.png')],
 };
 
 // ─── Seeds ───────────────────────────────────────────────────────────────────
@@ -90,34 +67,7 @@ export const PAINTING_IMAGES = {
 // ebonyandivory = the always-together sleeping PAIR (one purchasable unit).
 // milk (white cat) and oreo (black cat) are separate single pets.
 // koazy = koazysleeping.png.
-export const PET_IMAGES = {
-  george:        require('../../assets/pets/george.png'),
-  storm:         require('../../assets/pets/storm.png'),
-  koazy:         require('../../assets/pets/koazysleeping.png'),
-  brownie:       require('../../assets/pets/brownie.png'),
-  aki:           require('../../assets/pets/aki.png'),
-  cherry:        require('../../assets/pets/cherry.png'),
-  martin:        require('../../assets/pets/martin.png'),
-  tiger:         require('../../assets/pets/tiger.png'),
-  ebonyandivory: require('../../assets/pets/ebonyandivory.png'),
-  milk:          require('../../assets/pets/milk.png'),
-  oreo:          require('../../assets/pets/oreo.png'),
-  // strays (Foster Center)
-  biscuit:       require('../../assets/foster/biscuit.png'),
-  marmalade:     require('../../assets/foster/marmalade.png'),
-  honey:         require('../../assets/foster/marmaladealt.png'),
-  soot:          require('../../assets/foster/soot.png'),
-  cloud:         require('../../assets/foster/cloud.png'),
-  smoky:         require('../../assets/foster/smoky.png'),
-  maple:         require('../../assets/foster/maple.png'),
-  clover:        require('../../assets/foster/clover.png'),
-  pudding:       require('../../assets/foster/pudding.png'),
-  whisper:       require('../../assets/foster/whisper.png'),
-  inky:          require('../../assets/foster/inky.png'),
-  mocha:         require('../../assets/foster/mocha.png'),
-};
-// Biscuit naps on the foster beds.
-export const FOSTER_REST_IMAGES = { biscuit: require('../../assets/foster/biscuitsleep.png') };
+export const PET_IMAGES = PET_STILLS;
 // Little shop and adventure stickers (cardboard box, pet backpack, bell, ribbon spool, lantern, plant).
 // The painted order card and its trimmings (cut from one sheet, transparent).
 export const ORDER_ART = {
@@ -162,8 +112,7 @@ export const ORDER_ART = {
 export const PETCARD_GRASS = require('../../assets/petcard/grass.png');   // the grass patch a pet sits on in the card
 // The cardboard delivery box: open with tissue, half-closed, closed from above and closed at an angle.
 export const BOX_IMAGES = {
-  open: require('../../assets/boxes/open1.png'), closing: require('../../assets/boxes/closing.png'),
-  top: require('../../assets/boxes/closed_top.png'), iso: require('../../assets/boxes/closed_iso.png'),
+  open: require('../../assets/bench/box_open.webp'), closing: require('../../assets/bench/box_closing.webp'), top: require('../../assets/bench/box_top.webp'), iso: require('../../assets/bench/box_top.webp'),
 };
 export const SHOP_IMAGES = {
   box: require('../../assets/shop/box.png'), backpack: require('../../assets/shop/backpack.png'),
@@ -172,60 +121,52 @@ export const SHOP_IMAGES = {
 };
 // Bows, five or so shapes per ribbon colour (the box under the scissors holds them).
 export const BOW_IMAGES = {
-  red: [require('../../assets/bows/red_0.png'), require('../../assets/bows/red_1.png'), require('../../assets/bows/red_2.png'), require('../../assets/bows/red_3.png'), require('../../assets/bows/red_4.png')],
-  pink: [require('../../assets/bows/pink_0.png'), require('../../assets/bows/pink_1.png'), require('../../assets/bows/pink_2.png'), require('../../assets/bows/pink_3.png'), require('../../assets/bows/pink_4.png')],
-  cream: [require('../../assets/bows/cream_0.png'), require('../../assets/bows/cream_1.png'), require('../../assets/bows/cream_2.png'), require('../../assets/bows/cream_3.png'), require('../../assets/bows/cream_4.png')],
-  pinkfloral: [require('../../assets/bows/pinkfloral_0.png'), require('../../assets/bows/pinkfloral_1.png'), require('../../assets/bows/pinkfloral_2.png'), require('../../assets/bows/pinkfloral_3.png'), require('../../assets/bows/pinkfloral_4.png')],
-  green: [require('../../assets/bows/green_0.png'), require('../../assets/bows/green_1.png'), require('../../assets/bows/green_2.png'), require('../../assets/bows/green_3.png')],
-  creamfloral: [require('../../assets/bows/creamfloral_0.png'), require('../../assets/bows/creamfloral_1.png')],
+  red: [require('../../assets/bench/bow_red_0.webp'), require('../../assets/bench/bow_red_1.webp')],
+  pink: [require('../../assets/bench/bow_pink_0.webp'), require('../../assets/bench/bow_pink_1.webp')],
+  cream: [require('../../assets/bench/bow_cream_0.webp'), require('../../assets/bench/bow_cream_1.webp')],
+  pinkfloral: [require('../../assets/bench/bow_pinkfloral_0.webp'), require('../../assets/bench/bow_pinkfloral_1.webp')],
+  green: [require('../../assets/bench/bow_green_0.webp'), require('../../assets/bench/bow_green_1.webp')],
+  creamfloral: [require('../../assets/bench/bow_creamfloral_0.webp'), require('../../assets/bench/bow_creamfloral_1.webp')],
 };
 
 // Bouquet-making: the flat kraft sheet (700×617) and two wavy ribbons (red, pink).
 export const MAKE_IMAGES = {
-  paper: require('../../assets/make2/pap_05.png'),        // kraft sheet
-  paperFancy: require('../../assets/make2/pap_01.png'),   // flowered sheet
-  paperStack: require('../../assets/make2/pap_07.png'),   // folded kraft, lying flat
-  paperFancyStack: require('../../assets/make2/pap_03.png'), // folded flowered sheet, lying flat
-  // the ribbon spools (picture + tail), same order as the rack
-  spoolRed: require('../../assets/make2/spl_01.png'), spoolPink: require('../../assets/make2/spl_02.png'), spoolCream: require('../../assets/make2/spl_03.png'),
-  spoolPinkFloral: require('../../assets/make2/spl_04.png'), spoolCreamFloral: require('../../assets/make2/spl_05.png'), spoolGreen: require('../../assets/make2/spl_06.png'),
-  // the wrapped bouquet (an empty folded wrapper) once the flaps are over; fancy borrows layered's until it has its own
-  wrapKraft: require('../../assets/shop/wrap_kraft.png'),
-  wrapLayered: require('../../assets/shop/wrap_layered.png'),
-  ribbonRed: require('../../assets/shop/ribbon_red.png'),
-  ribbonPink: require('../../assets/shop/ribbon_pink.png'),
-  ribbonCream: require('../../assets/shop/ribbon_cream.png'),
-  ribbonPinkFloral: require('../../assets/shop/ribbon_pinkfloral.png'),
-  ribbonGreen: require('../../assets/shop/ribbon_green.png'),
-  ribbonCreamFloral: require('../../assets/shop/ribbon_creamfloral.png'),
+  paper: require('../../assets/bench/paper_kraft.webp'),        // kraft sheet
+  paperFancy: require('../../assets/bench/paper_floral.webp'),   // flowered sheet
+  spoolRed: require('../../assets/bench/reel_red.webp'), ribbonRed: require('../../assets/bench/ribbon_red.webp'),
+  spoolPink: require('../../assets/bench/reel_pink.webp'), ribbonPink: require('../../assets/bench/ribbon_pink.webp'),
+  spoolCream: require('../../assets/bench/reel_cream.webp'), ribbonCream: require('../../assets/bench/ribbon_cream.webp'),
+  spoolPinkFloral: require('../../assets/bench/reel_pinkfloral.webp'), ribbonPinkFloral: require('../../assets/bench/ribbon_pinkfloral.webp'),
+  spoolGreen: require('../../assets/bench/reel_green.webp'), ribbonGreen: require('../../assets/bench/ribbon_green.webp'),
+  spoolCreamFloral: require('../../assets/bench/reel_creamfloral.webp'), ribbonCreamFloral: require('../../assets/bench/ribbon_creamfloral.webp'),
 };
-export const FOSTER_BG = require('../../assets/foster/center.png');
+export const FOSTER_BG = require('../../assets/homes/foster.webp');
 
 // ─── UI ──────────────────────────────────────────────────────────────────────
 export const UI_IMAGES = {
   nurseryshop:  require('../../assets/ui_comps/nurseryshop.png'),
   gallery:      require('../../assets/ui_comps/gallery.png'),
-  inventorybtn: require('../../assets/ui_sheet/hud_bag.png'),
-  goldcoins:    require('../../assets/ui_comps/goldcoins.png'),
-  back:         require('../../assets/ui_comps/back.png'),
-  settings:     require('../../assets/ui_comps/settings.png'),
-  settingsnobg: require('../../assets/ui_sheet/hud_gear.png'),
+  inventorybtn: UI.i_bag.src,
+  goldcoins:    UI.coin.src,
+  back:         UI.i_left.src,
+  settings:     UI.i_gear.src,
+  settingsnobg: UI.i_gear.src,
   seed:         require('../../assets/ui_comps/seed.png'),
-  wateringcan1: require('../../assets/wateringcan1.png'),
-  wateringcan2: require('../../assets/wateringcan2.png'),
+  wateringcan1: require('../../assets/cans3/blue_up.webp'),
+  wateringcan2: require('../../assets/cans3/blue_mid.webp'),
   // Main screen buttons
   play:         require('../../assets/ui_comps/play.png'),
-  sound:        require('../../assets/ui_comps/sound.png'),
-  mutedsound:   require('../../assets/ui_comps/mutedsound.png'),
-  info:         require('../../assets/ui_comps/info.png'),
+  sound:        UI.i_sound.src,
+  mutedsound:   UI.i_mute.src,
+  info:         UI.i_info.src,
   // Navigation / hub buttons
-  homebutton:   require('../../assets/ui_comps/homebutton.png'),
+  homebutton:   UI.i_home.src,
   mainPlay:     require('../../assets/ui_sheet2/pl_01.png'),
-  mainGear:     require('../../assets/ui_sheet/ui_01.png'),
-  mainInfo:     require('../../assets/ui_sheet/ui_07.png'),
-  mainSound:    require('../../assets/ui_sheet/ui_13.png'),
-  mainMuted:    require('../../assets/ui_sheet/ui_14.png'),
-  mapicon:      require('../../assets/ui_sheet/hud_map.png'),
+  mainGear:     UI.i_gear.src,
+  mainInfo:     UI.i_info.src,
+  mainSound:    UI.i_sound.src,
+  mainMuted:    UI.i_mute.src,
+  mapicon:      UI.i_map.src,
   greenhousebtn: require('../../assets/ui_comps/greenhousebutton.png'),
   balconybtn:   require('../../assets/ui_comps/balconybutton.png'),
   sunroombtn:   require('../../assets/ui_comps/sunroombutton.png'),
@@ -234,9 +175,9 @@ export const UI_IMAGES = {
   marketbtn:    require('../../assets/ui_comps/marketbutton.png'),
   gallerybtn:   require('../../assets/ui_comps/gallerybutton.png'),
   tradebtn:     require('../../assets/ui_comps/tradebutton.png'),
-  cancelbutton: require('../../assets/ui_comps/cancelbutton.png'),
-  trashclosed:  require('../../assets/ui_comps/trashclosed.png'),
-  trashopen:    require('../../assets/ui_comps/trashopen.png'),
+  cancelbutton: UI.i_close.src,
+  trashclosed:  UI.i_trash.src,
+  trashopen:    UI.i_trash.src,
   // Garden journal + bouquet wrappers
   // Settings screen art
   // Pet card art
@@ -278,11 +219,11 @@ export const UI_IMAGES = {
   vineRight:     require('../../assets/ui_comps/vine_right.png'),
   decoPlant:     require('../../assets/ui_comps/deco_plant.png'),
   decoCrate:     require('../../assets/ui_comps/deco_crate.png'),
-  waterdrop:     require('../../assets/ui_comps/waterdrop.png'),
-  flowerbook:    require('../../assets/ui_sheet/hud_book.png'),
-  bouquetempty:  require('../../assets/ui_comps/bouquetempty.png'),
-  bouquetmixed:  require('../../assets/ui_comps/bouquetmixed.png'),
-  bouquetfancy:  require('../../assets/ui_comps/bouquetfancy.png'),
+  waterdrop:     require('../../assets/ui/drop.png'),
+  flowerbook:    UI.i_book.src,
+  bouquetempty:  require('../../assets/bench/wrap_kraft_all.webp'),
+  bouquetmixed:  require('../../assets/bench/wrap_floral_all.webp'),
+  bouquetfancy:  require('../../assets/bench/wrap_floral_all.webp'),
 };
 
 export const PERK_ICONS = {
@@ -316,74 +257,72 @@ Object.assign(PERK_ICONS, {
 
 // ─── Trade flower images (market) ─────────────────────────────────────────────
 export const TRADE_IMAGES = {
-  daisytrade:          require('../../assets/ui_comps/daisytrade.png'),
-  snapdragontrade:     require('../../assets/ui_comps/snapdragontrade.png'),
-  poppytrade:          require('../../assets/ui_comps/poppytrade.png'),
-  marigoldtrade:       require('../../assets/ui_comps/marigoldtrade.png'),
-  peonytrade:          require('../../assets/ui_comps/peonytrade.png'),
-  hydrengatrade:       require('../../assets/ui_comps/hydrengatrade.png'),
-  rosetrade:           require('../../assets/ui_comps/rosetrade.png'),
-  stringofpearlstrade: require('../../assets/ui_comps/stringofpearlstrade.png'),
-  philodendrontrade:   require('../../assets/ui_comps/philodendrontrade.png'),
-  jasminetrade:        require('../../assets/ui_comps/jasminetrade.png'),
-  petuniatrade:        require('../../assets/ui_comps/petuniatrade.png'),
-  bougenvillatrade:    require('../../assets/ui_comps/bougenvillatrade.png'),
+  hydrengatrade: BLOOM.hydrenga,
+  daisytrade: BLOOM.daisy,
+  snapdragontrade: BLOOM.snapdragon,
+  poppytrade: BLOOM.poppy,
+  marigoldtrade: BLOOM.marigold,
+  peonytrade: BLOOM.peony,
+  rosetrade: BLOOM.rose,
+  stringofpearlstrade: BLOOM.stringofpearls,
+  jasminetrade: BLOOM.jasmine,
+  petuniatrade: BLOOM.petunia,
+  goldenrosetrade: BLOOM.goldenrose,
+  moonbelltrade: BLOOM.moonbell,
+  dreamhydrangeatrade: BLOOM.dreamhydrangea,
+  blushmonsteratrade: BLOOM.blushmonstera,
+  midnightlilytrade: BLOOM.midnightlily,
+  frostrosetrade: BLOOM.frostrose,
+  bleedinghearttrade: BLOOM.bleedingheart,
+  ivoryhibiscustrade: BLOOM.ivoryhibiscus,
+  bougenvillatrade: BLOOM.Bougainvillea,
+  philodendrontrade: BLOOM.Philodendron,
 };
-Object.assign(TRADE_IMAGES, {
-  goldenrosetrade: require('../../assets/rare/goldenrose_trade.png'),
-  moonbelltrade: require('../../assets/rare/moonbell_trade.png'),
-  dreamhydrangeatrade: require('../../assets/rare/dreamhydrangea_trade.png'),
-  blushmonsteratrade: require('../../assets/rare/blushmonstera_trade.png'),
-  midnightlilytrade: require('../../assets/rare/midnightlily_trade.png'),
-  frostrosetrade: require('../../assets/rare/frostrose_trade.png'),
-  bleedinghearttrade: require('../../assets/rare/bleedingheart_trade.png'),
-  ivoryhibiscustrade: require('../../assets/rare/ivoryhibiscus_trade.png'),
-});
 
 // ─── Nursery background ───────────────────────────────────────────────────────
-export const NURSERY_BG = require('../../assets/shop/nursery_v12.png');
+export const NURSERY_BG = require('../../assets/shop/nursery_bg.webp');   // the empty nursery; everything for sale stands on it as its own object
+export const GROUND_SHADOW = require('../../assets/ui/ground_shadow.webp');
+export const SOFT_SHADOW = require('../../assets/shop/soft_shadow.webp');
 
 // ─── Inventory grid background (7 cols × 5 rows, 1226×912) ────────────────────
 
 // ─── New screen backgrounds ───────────────────────────────────────────────────
-export const MAP_BG = require('../../assets/ui_comps/mapoftown_v3.jpeg');
-export const HOME_BG = require('../../assets/homeinsidescreen.png');
-// The pet shop in three states: both doors shut, the Pet Food door open, both doors open.
+export const MAP_BG = require('../../assets/homes/map.webp');
+export const HOME_BG = require('../../assets/homes/home.webp');
+// The pet shop in three states: both doors shut, the Pet Food door open, the Foster door open.
 export const PETSHOP_STATES = {
-  closed: require('../../assets/petshop/shop_closed.png'),
-  food: require('../../assets/petshop/shop_food_open.png'),
-  foster: require('../../assets/petshop/shop_foster_open.png'),
-  both: require('../../assets/petshop/shop_both_open.png'),
+  closed: require('../../assets/homes/petshop.webp'),
+  food: require('../../assets/homes/petshop_food.webp'),
+  foster: require('../../assets/homes/petshop_foster.webp'),
 };
 // ─── Pet food aisle ───────────────────────────────────────────────────────────
-export const PETFOOD_BG = require('../../assets/petfood/aisle.png');
+export const PETFOOD_BG = require('../../assets/pantry/room.webp');
 export const PETFOOD_IMAGES = {
-  dogfood: require('../../assets/petfood/dogfood.png'),
-  catfood: require('../../assets/petfood/catfood.png'),
-  puppyfood: require('../../assets/petfood/puppyfood.png'),
-  kittenfood: require('../../assets/petfood/kittenfood.png'),
-  grainfree: require('../../assets/petfood/grainfree.png'),
-  seniorcare: require('../../assets/petfood/seniorcare.png'),
-  wetcat: require('../../assets/petfood/wetcat.png'),
-  wetdog: require('../../assets/petfood/wetdog.png'),
-  biscuits: require('../../assets/petfood/biscuits.png'),
-  treats: require('../../assets/petfood/treats.png'),
-  dental: require('../../assets/petfood/dental.png'),
-  training: require('../../assets/petfood/training.png'),
-  catlitter: require('../../assets/petfood/catlitter.png'),
-  puppypads: require('../../assets/petfood/puppypads.png'),
-  wipes: require('../../assets/petfood/wipes.png'),
-  deodoriser: require('../../assets/petfood/deodoriser.png'),
-  shampoo: require('../../assets/petfood/shampoo.png'),
+  dogfood: require('../../assets/pantry/dogfood.webp'),
+  catfood: require('../../assets/pantry/catfood.webp'),
+  puppyfood: require('../../assets/pantry/puppyfood.webp'),
+  kittenfood: require('../../assets/pantry/kittenfood.webp'),
+  grainfree: require('../../assets/pantry/grainfree.webp'),
+  seniorcare: require('../../assets/pantry/seniorcare.webp'),
+  wetcat: require('../../assets/pantry/wetcat.webp'),
+  wetdog: require('../../assets/pantry/wetdog.webp'),
+  biscuits: require('../../assets/pantry/biscuits.webp'),
+  treats: require('../../assets/pantry/treats.webp'),
+  dental: require('../../assets/pantry/dental.webp'),
+  training: require('../../assets/pantry/training.webp'),
+  catlitter: require('../../assets/pantry/catlitter.webp'),
+  puppypads: require('../../assets/pantry/puppypads.webp'),
+  wipes: require('../../assets/pantry/wipes.webp'),
+  deodoriser: require('../../assets/pantry/deodoriser.webp'),
+  shampoo: require('../../assets/pantry/shampoo.webp'),
 };
 
-export const TRADE_BG = require('../../assets/flowertradeshop.png');   // market exterior (scales)
-export const COUNTER_BG = require('../../assets/shop/counter.png');   // florist counter seen from behind the till (1678×937)
+export const TRADE_BG = require('../../assets/homes/trade.webp');   // market exterior (scales)
+export const COUNTER_BG = require('../../assets/shop/counter_bg.webp');   // florist shop seen from behind the empty counter; the loose things are in counterArt.js
 // The bouquet workspace seen from above (1536×1024, zoomed-in version). workspace_wide.png is the
 // same scene pulled back a little; swap the line to try it.
-export const BOUQUET_BG = require('../../assets/shop/workspace_v4.png');   // the zoomed workspace with a box of bows
-export const PETROOM_BG = require('../../assets/petroom.png');       // pet lounge (beds)
-export const GALLERY_BGS = { a: require('../../assets/ui_comps/cafe.png'), b: require('../../assets/ui_comps/cafe2.png'), c: require('../../assets/ui_comps/cafe3.png'), d: require('../../assets/ui_comps/cafe4.png') };   // the gallery is now a café (two pictures to choose from)
+export { BENCH_BG as BOUQUET_BG } from './benchArt';
+export const GALLERY_BG = require('../../assets/homes/cafe.webp');   // the café, where paintings are sold
 // The apartment building's butler (picture + its pixel size, so he keeps his proportions)
 export const BUTLER = {
   idle: { src: require('../../assets/butler/bt_01.png'), w: 202, h: 468 },
@@ -561,37 +500,18 @@ export const GRANNY = {
 };
 // Painted UI pieces used by the settings screen (picture + pixel size)
 export const SET_UI = {
-  toggleOn: { src: require('../../assets/ui_sheet/ui_19.png'), w: 120, h: 60 },
-  toggleOff: { src: require('../../assets/ui_sheet/ui_27.png'), w: 121, h: 60 },
-  left: { src: require('../../assets/ui_sheet/ui_21.png'), w: 101, h: 92 },
-  right: { src: require('../../assets/ui_sheet/ui_22.png'), w: 105, h: 92 },
-  close: { src: require('../../assets/ui_sheet/ui_10.png'), w: 110, h: 106 },
-  music: { src: require('../../assets/ui_sheet/ui_15.png'), w: 94, h: 86 },
-  sound: { src: require('../../assets/ui_sheet/ui_13.png'), w: 100, h: 88 },
-  btnCream: { src: require('../../assets/ui_btn/b2.png'), w: 652, h: 246 },
-  btnRed: { src: require('../../assets/ui_btn/b2.png'), w: 652, h: 246 },
-  heart: { src: require('../../assets/ui_sheet/ui_50.png'), w: 56, h: 49 },
-  heartOff: { src: require('../../assets/ui_sheet/ui_51.png'), w: 57, h: 50 },
-  btnGreen: { src: require('../../assets/ui_btn/b2.png'), w: 652, h: 246 },
-};
-// Furniture seen from four sides (front, left and right three-quarter, side) so it can be turned
-export const ROT_IMAGES = {
-  rot_sofa_front: { src: require('../../assets/rot/sofa_front.png'), w: 341, h: 172 },
-  rot_sofa_left: { src: require('../../assets/rot/sofa_left.png'), w: 330, h: 180 },
-  rot_sofa_right: { src: require('../../assets/rot/sofa_right.png'), w: 290, h: 178 },
-  rot_sofa_side: { src: require('../../assets/rot/sofa_side.png'), w: 155, h: 175 },
-  rot_armchair_front: { src: require('../../assets/rot/armchair_front.png'), w: 166, h: 190 },
-  rot_armchair_left: { src: require('../../assets/rot/armchair_left.png'), w: 167, h: 189 },
-  rot_armchair_right: { src: require('../../assets/rot/armchair_right.png'), w: 171, h: 188 },
-  rot_armchair_side: { src: require('../../assets/rot/armchair_side.png'), w: 141, h: 169 },
-  rot_bed_front: { src: require('../../assets/rot/bed_front.png'), w: 347, h: 212 },
-  rot_bed_left: { src: require('../../assets/rot/bed_left.png'), w: 345, h: 215 },
-  rot_bed_right: { src: require('../../assets/rot/bed_right.png'), w: 336, h: 215 },
-  rot_bed_side: { src: require('../../assets/rot/bed_side.png'), w: 321, h: 201 },
-  rot_bookshelf_front: { src: require('../../assets/rot/bookshelf_front.png'), w: 160, h: 249 },
-  rot_bookshelf_left: { src: require('../../assets/rot/bookshelf_left.png'), w: 152, h: 248 },
-  rot_bookshelf_right: { src: require('../../assets/rot/bookshelf_right.png'), w: 152, h: 249 },
-  rot_bookshelf_side: { src: require('../../assets/rot/bookshelf_side.png'), w: 97, h: 244 },
+  toggleOn: UI.toggle_on,
+  toggleOff: UI.toggle_off,
+  left: UI.i_left,
+  right: UI.i_right,
+  close: UI.i_close,
+  music: UI.i_music,
+  sound: UI.i_sound,
+  btnCream: UI.btn_cream,
+  btnRed: UI.btn_rose,
+  heart: UI.heart,
+  heartOff: UI.heart_off,
+  btnGreen: UI.btn_green,
 };
 
 // Hanging pots (side view): picture + where the soil sits in it (cx, cy = centre of the soil, sw = its width), all in picture pixels.
@@ -605,13 +525,6 @@ export const HPOT_META = {
   barrel: { src: require('../../assets/hpots/r1_07.png'), w: 177, h: 362, cx: 90, cy: 239, sw: 176, cut: 0 },
 };
 export const HPOT_ORDER = ["macrame", "macramethin", "terracotta", "basket", "chain", "bowl", "barrel"];
-// Plants made for the hanging pots (no pot in the picture): three growth stages each.
-export const HPLANT_IMAGES = {
-  Philodendron: [{ src: require('../../assets/hplants/philodendron_1.png'), w: 213, h: 334 }, { src: require('../../assets/hplants/philodendron_2.png'), w: 344, h: 357 }, { src: require('../../assets/hplants/philodendron_3.png'), w: 558, h: 375 }],
-  petunia: [{ src: require('../../assets/hplants/petunia_1.png'), w: 215, h: 318 }, { src: require('../../assets/hplants/petunia_2.png'), w: 365, h: 342 }, { src: require('../../assets/hplants/petunia_3.png'), w: 657, h: 395 }],
-  jasmine: [{ src: require('../../assets/hplants/jasmine_1.png'), w: 191, h: 313 }, { src: require('../../assets/hplants/jasmine_2.png'), w: 320, h: 358 }, { src: require('../../assets/hplants/jasmine_3.png'), w: 458, h: 374 }],
-  Bougainvillea: [{ src: require('../../assets/hplants/bougainvillea_1.png'), w: 211, h: 297 }, { src: require('../../assets/hplants/bougainvillea_2.png'), w: 354, h: 343 }, { src: require('../../assets/hplants/bougainvillea_3.png'), w: 678, h: 395 }],
-};
 
 // Shelf pots (35 styles): picture + where the soil sits in it (cx, cy = centre of the soil, sw = its width), in picture pixels.
 export const PPOT_META = {
@@ -652,29 +565,14 @@ export const PPOT_META = {
   35: { src: require('../../assets/ppots/pot_35.png'), w: 206, h: 183, cx: 101, cy: 33, sw: 191 },
 };
 export const PPOT_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35];
-// Plants made for the shelf pots (no pot in the picture): three growth stages each.
-export const PPLANT_IMAGES = {
-  daisy: [{ src: require('../../assets/pplants/daisy_1.png'), w: 257, h: 265 }, { src: require('../../assets/pplants/daisy_2.png'), w: 415, h: 365 }, { src: require('../../assets/pplants/daisy_3.png'), w: 551, h: 413 }],
-  snapdragon: [{ src: require('../../assets/pplants/snapdragon_1.png'), w: 244, h: 351 }, { src: require('../../assets/pplants/snapdragon_2.png'), w: 400, h: 432 }, { src: require('../../assets/pplants/snapdragon_3.png'), w: 564, h: 455 }],
-  poppy: [{ src: require('../../assets/pplants/poppy_1.png'), w: 269, h: 325 }, { src: require('../../assets/pplants/poppy_2.png'), w: 447, h: 424 }, { src: require('../../assets/pplants/poppy_3.png'), w: 684, h: 439 }],
-  marigold: [{ src: require('../../assets/pplants/marigold_1.png'), w: 275, h: 294 }, { src: require('../../assets/pplants/marigold_2.png'), w: 398, h: 346 }, { src: require('../../assets/pplants/marigold_3.png'), w: 617, h: 396 }],
-  peony: [{ src: require('../../assets/pplants/peony_1.png'), w: 321, h: 280 }, { src: require('../../assets/pplants/peony_2.png'), w: 480, h: 401 }, { src: require('../../assets/pplants/peony_3.png'), w: 697, h: 430 }],
-  hydrenga: [{ src: require('../../assets/pplants/hydrangea_1.png'), w: 423, h: 408 }, { src: require('../../assets/pplants/hydrangea_2.png'), w: 577, h: 606 }, { src: require('../../assets/pplants/hydrangea_3.png'), w: 736, h: 738 }],
-  rose: [{ src: require('../../assets/pplants/rose_1.png'), w: 307, h: 303 }, { src: require('../../assets/pplants/rose_2.png'), w: 417, h: 372 }, { src: require('../../assets/pplants/rose_3.png'), w: 623, h: 450 }],
-};
 
 // Watering cans: blue (everyone has it) and the red premium one (sold at the nursery, waters twice as fast). up = resting, tilt = while pouring.
 export const CAN_IMAGES = {
-  blue: { up: { src: require('../../assets/cans2/blue_up.png'), w: 534, h: 416 }, tilt: { src: require('../../assets/cans2/blue_mid.png'), w: 497, h: 396 }, mid: { src: require('../../assets/cans2/blue_mid.png'), w: 497, h: 396 }, pour: [{ src: require('../../assets/cans2/blue_pour1.png'), w: 555, h: 583 }, { src: require('../../assets/cans2/blue_pour2.png'), w: 551, h: 638 }] },
-  red: { up: { src: require('../../assets/cans2/red_up.png'), w: 534, h: 416 }, tilt: { src: require('../../assets/cans2/red_mid.png'), w: 497, h: 396 }, mid: { src: require('../../assets/cans2/red_mid.png'), w: 497, h: 396 }, pour: [{ src: require('../../assets/cans2/red_pour1.png'), w: 555, h: 583 }, { src: require('../../assets/cans2/red_pour2.png'), w: 551, h: 638 }] },
+  blue: { up: { src: require('../../assets/cans3/blue_up.webp'), w: 586, h: 377 }, tilt: { src: require('../../assets/cans3/blue_mid.webp'), w: 584, h: 431 }, mid: { src: require('../../assets/cans3/blue_mid.webp'), w: 584, h: 431 }, pour: [{ src: require('../../assets/cans3/blue_pour1.webp'), w: 556, h: 602 }, { src: require('../../assets/cans3/blue_pour2.webp'), w: 565, h: 634 }] },
+  red: { up: { src: require('../../assets/cans3/red_up.webp'), w: 586, h: 377 }, tilt: { src: require('../../assets/cans3/red_mid.webp'), w: 584, h: 431 }, mid: { src: require('../../assets/cans3/red_mid.webp'), w: 584, h: 431 }, pour: [{ src: require('../../assets/cans3/red_pour1.webp'), w: 556, h: 602 }, { src: require('../../assets/cans3/red_pour2.webp'), w: 565, h: 634 }] },
 };
-export const LOBBY_BG = require('../../assets/building/lobby.png');   // the apartment building's entrance hall
-export const APT_ART = {   // the empty rooms: picture + its pixel size
-  1: { src: require('../../assets/building/apt1.png'), w: 1672, h: 941 },
-  2: { src: require('../../assets/building/apt2.png'), w: 2000, h: 625 },
-  3: { src: require('../../assets/building/apt3.png'), w: 2000, h: 667 },
-};
-export const BUILDING_BG = require('../../assets/building/building.png');   // the apartment building, three floors
+export const LOBBY_BG = require('../../assets/homes/lobby.webp');   // the apartment building's entrance hall
+export const BUILDING_BG = require('../../assets/homes/landing.webp');   // the apartment building, three floors
 
 // ─── Florist customers ────────────────────────────────────────────────────────
 // Full-body sprites (400×600, transparent, feet at the bottom), one per customer
@@ -720,7 +618,6 @@ export const HERBALIST_IMAGES = {
 // ─── Garden journal ──────────────────────────────────────────────────────────────
 // The open book (cropped to the book itself, transparent outside it). Text goes in
 // the page areas defined in components/BookFrame.js. Ships with the repo.
-export const BOOK_IMG = require('../../assets/book/flowerbook.png');
 // Painted page cards for the book's tiles, the title ribbon and a vine divider.
 // Painted buttons, cut in three (left cap | stretchy middle | right cap) so the
 // flowers on the corners keep their shape at any width. cap = cap width / height.
@@ -730,18 +627,8 @@ export const BOOK_MEDAL = require('../../assets/book/medal.png');
 export const BOOK_TAG = require('../../assets/book/tag.png');
 export const BOOK_STAMP = require('../../assets/book/stamp.png');
 export const BOOK_XP = { frame: require('../../assets/book/xp_frame.png'), fill: require('../../assets/book/xp_fill.png') };
-export const BOOK_DIVIDER = require('../../assets/book/divider.png');
 
 // The shop's two picture buttons (Add to Cart, Cashier).
 export const PLAY_BTN = { src: require('../../assets/ui_shop/play.png'), w: 800, h: 326 };   // the first screen's Play button
-export const SHOP_BTN = { add: require('../../assets/ui_shop/add_to_cart.png'), cashier: require('../../assets/ui_shop/cashier.png') };
 
-// The cream plate buttons, widest to squarest; PlateImage picks the one whose shape is nearest the button's size.
-export const BTN_PLATES = [
-  { src: require('../../assets/ui_btn/b0.png'), ratio: 1084 / 334 }, { src: require('../../assets/ui_btn/b1.png'), ratio: 762 / 287 },
-  { src: require('../../assets/ui_btn/b2.png'), ratio: 652 / 246 }, { src: require('../../assets/ui_btn/b3.png'), ratio: 497 / 211 },
-  { src: require('../../assets/ui_btn/b4.png'), ratio: 362 / 182 }, { src: require('../../assets/ui_btn/b5.png'), ratio: 248 / 242 },
-];
 
-// The game's title sign (transparent), shown in the middle of the loading screen
-export const GAME_LOGO = { src: require('../../assets/ui_comps/potted_logo.png'), w: 1000, h: 545 };

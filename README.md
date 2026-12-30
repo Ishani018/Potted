@@ -5,12 +5,12 @@
 <h1 align="center">Potted</h1>
 
 <p align="center">
-  <em>A cozy pixel-art plant nursery game built with React Native & Expo</em>
+  <em>A cozy hand-drawn plant nursery game built with React Native & Expo</em>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React_Native-0.74-61DAFB?logo=react&logoColor=white" />
-  <img src="https://img.shields.io/badge/Expo-51-000020?logo=expo&logoColor=white" />
+  <img src="https://img.shields.io/badge/React_Native-0.81-61DAFB?logo=react&logoColor=white" />
+  <img src="https://img.shields.io/badge/Expo-54-000020?logo=expo&logoColor=white" />
   <img src="https://img.shields.io/badge/Platform-iOS%20%7C%20Android%20%7C%20Web-green" />
 </p>
 
@@ -101,8 +101,8 @@ Drag the watering can over a planted pot and **hold for 2 seconds** to water it.
 
 | Technology | Purpose |
 |------------|---------|
-| **React Native** 0.74 | Cross-platform mobile framework |
-| **Expo** 51 | Development toolchain & build system |
+| **React Native** 0.81 | Cross-platform mobile framework |
+| **Expo** 54 | Development toolchain & build system |
 | **React Navigation** | Screen routing & transitions |
 | **Reanimated** 3 | Smooth drag-and-drop animations |
 | **Gesture Handler** | Touch gestures for dragging pots, seeds, and watering can |
@@ -185,7 +185,7 @@ Buy Seeds (Nursery) > Store in Inventory > Drag Pot to Shelf
 
 ## License
 
-This project is private. All pixel art assets are original creations.
+This project is private. The fonts are under the SIL Open Font License 1.1 (`assets/fonts/*-OFL.txt`), also shown in the game under How to play.
 
 ---
 

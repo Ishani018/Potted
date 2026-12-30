@@ -53,8 +53,10 @@ export function itemText(id, price) {
     const info = POTTED_FLOWERS[key] || HANGING_PLANTS[key] || {};
     const hours = FLOWER_GROWTH[key]?.hours;
     const lines = [];
-    if (hours) lines.push(['Grows in', formatDuration(hours * 3600 * 1000)]);
-    if (info.harvestCoins) lines.push(['Harvest worth', `${info.harvestCoins} coins`]);
+    // one watering starts it, and each wait ends with another
+    const waits = Math.max(1, (info.maxStage ?? 3) - 1);
+    if (hours) lines.push(['Full bloom in', `${formatDuration(hours * waits * 3600 * 1000)}, ${waits + 1} waterings`]);
+    lines.push(['Gives', '2 flowers, 3 times over']);
     lines.push(['Plant it in', HANGING_PLANTS[key] ? 'A hanging pot' : 'A shelf pot']);
     return { desc: SEED_DESC[key] || 'A packet of seeds.', lines };
   }

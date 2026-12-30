@@ -1,9 +1,10 @@
 import React, { useCallback } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 import { useGame } from '../context/GameContext';
-import { REMEDIES, SACHET_MS, isShielded, formatDuration } from '../constants/gameData';
+import { isShielded, formatDuration } from '../constants/gameData';
 import { maxStageFor } from '../engine/gameEngine';
-import { PixelText, COLORS } from './Pixel';
+import { T } from './Sheet';
 import HeldSeedBanner from './HeldSeedBanner';
 import RemedyIcon from './RemedyIcon';
 import { supplySlot } from './SupplyTile';
@@ -16,8 +17,8 @@ const PLOPPER_H = 768;
 const SLOT0 = 1;   // the tiles before it in the bottom row (the bag, the pots)
 
 const HINTS = {
-  balm: 'TAP A PLANT WITH A BUG TO USE BUG BALM',
-  sachet: 'TAP A GROWING PLANT TO HANG A SCENT SACHET ON IT',
+  balm: 'Tap a plant with a bug on it',
+  sachet: 'Tap a growing plant to hang the sachet on it',
 };
 
 export default function RemedyBar({ sw, sh, slot0 = SLOT0 }) {
@@ -41,7 +42,7 @@ export default function RemedyBar({ sw, sh, slot0 = SLOT0 }) {
             style={[styles.slot, on && styles.slotOn, { left: supplySlot(slot0 + i, sw, sh).cx - item / 2, top: supplySlot(0, sw, sh).cy - item / 2, width: item, height: item }]}
           >
             <RemedyIcon kind={k} size={item * 0.72} />
-            <View style={styles.badge}><PixelText size={Math.max(7, Math.round(item * 0.2))}>{rem[k]}</PixelText></View>
+            <View style={styles.badge}><T size={12.5} color="#fff3d0">{rem[k]}</T></View>
           </TouchableOpacity>
         );
       })}
@@ -66,13 +67,11 @@ export function useRemedyUse(showToast) {
     if (held === 'balm') {
       if (!slot.pest) { showToast('No bug on this plant'); return true; }
       dispatch({ type: 'USE_REMEDY', slotId: slot.slotId });
-      showToast('The bug is gone!');
       return true;
     }
     if (slot.stage >= maxStageFor(slot.type, slot.flowerKey)) { showToast('Already in full bloom, it needs no protection'); return true; }
     if (isShielded(slot)) { showToast(`Already protected for ${formatDuration(slot.shieldUntil - Date.now())}`); return true; }
     dispatch({ type: 'USE_REMEDY', slotId: slot.slotId });
-    showToast(`Protected from bugs for ${formatDuration(SACHET_MS)}`);
     return true;
   }, [held, dispatch, showToast]);
 }
@@ -85,6 +84,6 @@ const styles = StyleSheet.create({
   slotOn: { borderColor: '#2f5a22', backgroundColor: '#d6e2a8' },
   badge: {
     position: 'absolute', right: -6, bottom: -6, backgroundColor: '#8a5a2a',
-    borderWidth: 0, borderRadius: 9, paddingHorizontal: 4, paddingVertical: 1,
+    borderWidth: 0, borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center',
   },
 });

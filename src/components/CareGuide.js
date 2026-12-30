@@ -1,6 +1,8 @@
+import { MEAL_HOURS, TREATS } from '../engine/care';
 import React from 'react';
 import { View, Text, Image, ScrollView, StyleSheet, Platform } from 'react-native';
-import { POTTED_PLANT_IMAGES, TRADE_IMAGES, PET_IMAGES, PETFOOD_IMAGES, UI_IMAGES, FOSTER_BG } from '../engine/assets';
+import PlantPic from './PlantPic';
+import { TRADE_IMAGES, PET_IMAGES, PETFOOD_IMAGES, UI_IMAGES, FOSTER_BG } from '../engine/assets';
 import { PEST_IMAGES } from '../engine/pestImages';
 import {
   PEST_INFO, PEST_CONFIG, FLOWER_GROWTH, GROWTH_TIMERS, HERBALIST, HERBALIST_TRADES, REMEDIES,
@@ -20,9 +22,9 @@ import BookFrame from './BookFrame';
 const PAPER = '#f3e3c0';
 const INK = '#4a2a10';
 const SOFT = '#8a6a40';
-const PIXEL_FONT = 'PressStart2P';
-const BODY = Platform.select({ web: "'PatrickHand', Georgia, serif", default: 'PatrickHand' });
-const HEAD = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const PIXEL_FONT = 'PottedSerif';
+const BODY = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
+const HEAD = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 
 function Block({ title, children }) {
   return (
@@ -58,13 +60,7 @@ const Img = ({ source, w, h }) => <Image source={source} style={{ width: w, heig
 // ── Spread 1 ──────────────────────────────────────────────────────────────────
 function Watering() {
   const [lo, hi] = hoursRange();
-  const daisy = POTTED_PLANT_IMAGES.daisy ?? [];
-  const stages = [
-    { img: POTTED_PLANT_IMAGES._seedVisible, label: 'Seed' },
-    { img: daisy[0], label: 'Bud' },
-    { img: daisy[1], label: 'Bloom' },
-    { img: daisy[2], label: 'Full' },
-  ];
+  const stages = ['Seed', 'Bud', 'Bloom', 'Full'];
   return (
     <>
       <Block title="Watering">
@@ -72,11 +68,10 @@ function Watering() {
           <P>Drag the can over a plant and hold it there. Each drink grows it one stage.</P>
         </Pic>
         <View style={styles.stageRow}>
-          {stages.map((s, i) => (
-            <View key={s.label} style={styles.stage}>
-              <Image source={s.img} style={styles.stageImg} resizeMode="contain" />
-              <Text style={styles.small}>{s.label}</Text>
-              {i < stages.length - 1 && <Text style={styles.arrow}>›</Text>}
+          {stages.map((label, i) => (
+            <View key={label} style={styles.stage}>
+              <PlantPic plantKey="daisy" stage={i} w={52} h={62} />
+              <Text style={styles.small}>{label}</Text>
             </View>
           ))}
         </View>
@@ -90,17 +85,16 @@ function Watering() {
 
 function WiltingHarvest() {
   const coins = GROWTH_TIMERS.hangingPassiveCoins;
-  const daisy = POTTED_PLANT_IMAGES.daisy ?? [];
   return (
     <>
       <Block title="Wilting">
-        <Pic src={<View style={{ opacity: 0.55 }}><Img source={daisy[2]} w={40} h={46} /></View>} size={52}>
-          <P>Thirsty for a whole day, a plant droops. Water it and it perks up. Plants never die.</P>
+        <Pic src={<PlantPic plantKey="daisy" stage={3} w={48} h={56} wilting />} size={52}>
+          <P>Thirsty for a whole day, a plant droops. Water it and it perks up and grows on. Plants never die.</P>
         </Pic>
       </Block>
       <Block title="Harvesting">
         <Pic src={<Img source={flowerPic('daisy')} w={40} h={46} />} size={52}>
-          <P>At full bloom, tap the plant and Harvest it for the market, bouquets or customers.</P>
+          <P>At full bloom, tap the plant and pick it for the market, bouquets or customers. It grows back twice, then the pot is free again.</P>
         </Pic>
         <Pic src={<Img source={UI_IMAGES.goldcoins} w={36} h={36} />} size={52}>
           <P>Hanging plants earn {coins.amount} coins every {fmtH(coins.interval / 3600000)} while they bloom.</P>
@@ -126,7 +120,7 @@ function Bugs() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.bugName}>{info.name}</Text>
-              
+              <Text style={styles.small}>{info.verb}</Text>
             </View>
           </View>
         );
@@ -202,11 +196,11 @@ function UsingRemedies() {
 // ── Spread 4 ──────────────────────────────────────────────────────────────────
 function Feeding() {
   const byKey = (k) => PET_FOOD.find((f) => f.key === k);
-  const examples = ['biscuits', 'dogfood', 'seniorcare'].map(byKey);
+  const examples = ['biscuits', 'dogfood', 'shampoo'].map(byKey);
   return (
     <>
-      <Block title="Feeding your pets">
-        <P>A fed pet's perk is {FED_BOOST}x as strong. Buy food in the pet shop's food aisle. It lasts up to {FED_MAX_HOURS}h.</P>
+      <Block title="Looking after pets">
+        <P>Tap a pet, then rub it, feed it or throw its ball. Dinner makes its perk {FED_BOOST}x as strong, treats and washes earn hearts, and a pet that loves you brings presents.</P>
         <View style={styles.foodRow}>
           {examples.map((f) => (
             <View key={f.key} style={styles.foodCard}>
@@ -216,7 +210,7 @@ function Feeding() {
                 <Img source={UI_IMAGES.goldcoins} w={13} />
                 <Text style={styles.small}>{f.price}</Text>
               </View>
-              <Text style={styles.small}>{f.hours}h fed</Text>
+              <Text style={styles.small}>{MEAL_HOURS[f.key] ? `${MEAL_HOURS[f.key]}h full` : TREATS.includes(f.key) ? 'more love' : 'all clean'}</Text>
             </View>
           ))}
         </View>
@@ -228,7 +222,7 @@ function Feeding() {
 function FosterCenter() {
   return (
     <>
-      <Block title="The Foster Center">
+      <Block title="The foster room">
         <View style={styles.fosterPic}>
           <Image source={FOSTER_BG} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
@@ -245,10 +239,10 @@ function FosterCenter() {
 
 // Short versions of the pet perks for the guide (the full text is on each pet's card).
 const PET_SHORT = {
-  george: 'Half as many bugs in its room.',
+  george: 'Half as many bugs in the gardens.',
   tiger: 'Sometimes catches bugs for you.',
   oreo: 'Bugs you clear pay double.',
-  ebonyandivory: '25% fewer bugs in its room.',
+  ebonyandivory: '25% fewer bugs in the gardens.',
 };
 
 const SPREADS = [
@@ -280,17 +274,17 @@ export default function CareGuide({ tabs, spread = 0 }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, justifyContent: 'space-evenly', paddingBottom: 6, gap: 6 },
+  scroll: { flexGrow: 1, paddingTop: 4, paddingBottom: 6, gap: 6 },
 
   block: { marginBottom: 2, gap: 4 },
-  heading: { fontFamily: HEAD, fontSize: 21, color: '#4a2a10', marginBottom: 1, fontWeight: 'bold' },
-  body: { fontFamily: BODY, color: INK, fontSize: 16, lineHeight: 18, marginBottom: 2 },
-  small: { fontFamily: BODY, color: SOFT, fontSize: 14.5, lineHeight: 16 },
+  heading: { fontFamily: HEAD, fontSize: 19.5, color: '#4a2a10', marginBottom: 1 },
+  body: { fontFamily: BODY, color: INK, fontSize: 14, lineHeight: 18, marginBottom: 2 },
+  small: { fontFamily: BODY, color: SOFT, fontSize: 13, lineHeight: 17 },
 
   stageRow: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 3 },
   stage: { alignItems: 'center', flex: 1 },
   stageImg: { width: 36, height: 42 },
-  arrow: { position: 'absolute', right: -4, top: 16, color: SOFT, fontFamily: BODY, fontSize: 18 },
+  arrow: { position: 'absolute', right: -4, top: 16, color: SOFT, fontFamily: BODY, fontSize: 16 },
 
   // plain entries, no boxes or lines
   bugRow: {
@@ -298,7 +292,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1, marginBottom: 0,
   },
   bugImgBox: { width: 46, alignItems: 'center', justifyContent: 'center' },
-  bugName: { fontFamily: HEAD, color: INK, fontSize: 17, lineHeight: 18 },
+  bugName: { fontFamily: BODY, color: INK, fontSize: 14, lineHeight: 17 },
 
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
 
@@ -307,12 +301,12 @@ const styles = StyleSheet.create({
 
   swapRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
   swapGive: { flexDirection: 'row', alignItems: 'center' },
-  swapN: { fontFamily: BODY, color: INK, fontSize: 14, marginRight: 1 },
-  swapArrow: { fontFamily: HEAD, color: SOFT, fontSize: 20, marginHorizontal: 1 },
+  swapN: { fontFamily: BODY, color: INK, fontSize: 12.5, marginRight: 1 },
+  swapArrow: { fontFamily: HEAD, color: SOFT, fontSize: 16, marginHorizontal: 1 },
 
   foodRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   foodCard: { flex: 1, alignItems: 'center' },
   coinLine: { flexDirection: 'row', alignItems: 'center', gap: 3 },
 
-  fosterPic: { height: 110, borderRadius: 6, overflow: 'hidden', borderWidth: 2, borderColor: '#b8793a', marginBottom: 4 },
+  fosterPic: { height: 110, borderRadius: 6, overflow: 'hidden', marginBottom: 4 },
 });

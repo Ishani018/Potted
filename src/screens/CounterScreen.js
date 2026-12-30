@@ -1,20 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
-import PlateImage from '../components/PlateImage';
-import { View, Text, Image, Animated, Easing, PanResponder, Pressable, Platform, StyleSheet } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import CustomerBouquet, { canHold } from '../components/CustomerBouquet';
+import PaintedButton from '../components/PaintedButton';
+import { Text, Image, Animated, Easing, Pressable, Platform, StyleSheet } from 'react-native';
+import { View } from '../components/Frame';
+import { stagePan } from '../engine/stage';
 import { useGame } from '../context/GameContext';
-import { SET_UI, SEED_ICONS, COUNTER_BG, CUSTOMER_IMAGES, CUSTOMER_POSES, TRADE_IMAGES, SEED_IMAGES, UI_IMAGES, BOOK_STAMP, MAKE_IMAGES, ORDER_ART, BOW_IMAGES, BOX_IMAGES } from '../engine/assets';
+import { SET_UI, SEED_ICONS, COUNTER_BG, CUSTOMER_IMAGES, CUSTOMER_POSES, TRADE_IMAGES, SEED_IMAGES, UI_IMAGES, BOOK_STAMP, MAKE_IMAGES, ORDER_ART, BOW_IMAGES, BOX_IMAGES, SFX } from '../engine/assets';
 import { CUSTOMERS, TRADE_FLOWERS, CUSTOMERS_PER_DAY, BOUQUET_PAPERS, RIBBON_NAMES } from '../constants/gameData';
-import { FlowerCluster, Celebration } from './BouquetScreen';
-import { bouquetPic } from '../engine/bouquetPics';
-import { openOrders, customerLine, flowerName } from '../engine/customers';
+import { FlowerCluster } from './BouquetScreen';
+import { openOrders, customerLine, flowerName, many } from '../engine/customers';
+import CoinHUD from '../components/CoinHUD';
 import ScreenHud from '../components/ScreenHud';
 import InventoryOverlay from '../components/InventoryOverlay';
 import { PixelButton } from '../components/Pixel';
 import { SPRITE_ASPECT } from '../components/CustomerSprite';
 import Portrait from '../components/Portrait';
 import TileFrame from '../components/TileFrame';
+import ShopDressing, { CounterThing } from '../components/ShopDressing';
+import { COUNTER_THINGS } from '../engine/counterArt';
+import { MapTagButton } from '../components/MapTag';
+import { useBack } from '../engine/back';
+import { playSfx } from '../engine/audio';
 
-// The florist counter, seen from behind the till (counter.png, 1678×937). Customers
+// The florist counter, seen from behind the till (counter_bg.webp). Customers
 // come in through the green door, hop across the shop floor and stop at the counter,
 // where they ask for their order. Serve them (flowers right here, bouquets at the
 // bouquet table), and they hop for joy, say thanks and head back out.
@@ -28,12 +37,11 @@ const COUNTER_TOP = 646;                              // y of the counter's top 
 const HOPS = 5, HOP_MS = 300;                         // the walk in
 const HAPPY_MS = 1500;                                // joy hops + thanks before they leave
 
-const HEAD = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
-const BODY = Platform.select({ web: "'PatrickHand', Georgia, serif", default: 'PatrickHand' });
+const HEAD = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
+const BODY = Platform.select({ web: 'Nunito', default: 'Nunito' });
 
 const BOW_COLOR = { ribbonRed: 'red', ribbonPink: 'pink', ribbonCream: 'cream', ribbonPinkFloral: 'pinkfloral', ribbonGreen: 'green', ribbonCreamFloral: 'creamfloral' };
-const FLOWER_ART = { rose: ORDER_ART.rose };
-const PAPER_ART = { plain: MAKE_IMAGES.paper, layered: MAKE_IMAGES.wrapLayered, fancy: MAKE_IMAGES.paperFancy };
+const PAPER_ART = { plain: MAKE_IMAGES.paper, layered: MAKE_IMAGES.paperFancy, fancy: MAKE_IMAGES.paperFancy };
 
 // A place the card already has: a picture in the middle, its name along the bottom.
 function OrderTile({ source, label, fx, bad, cluster }) {
@@ -48,30 +56,23 @@ function OrderTile({ source, label, fx, bad, cluster }) {
 }
 
 // One line of the order: a picture in a little frame, what it is, and (for flowers) how many you have.
+const BUBBLE = require('../../assets/shop/counter/bubble_blank.webp');
+const tally = (l) => l.reduce((n, k) => ({ ...n, [k]: (n[k] ?? 0) + 1 }), {});
+const tidy = (combo) => Object.entries(tally(combo)).map(([k, n]) => `${n} ${n > 1 ? many(flowerName(k)) : flowerName(k)}`).join(', ');      // "2 Daisies, 1 Rose"
+const gotOf = (combo, bag) => Object.entries(tally(combo)).reduce((a, [k, n]) => a + Math.min(n, bag?.[k] ?? 0), 0);
 function TkRow({ source, label, right, bad, cluster, fx }) {
   return (
     <View style={styles.tkRow}>
       <View style={styles.tkIcon}>
         {cluster ? <FlowerCluster keys={cluster} size={fx(48)} /> : source ? <Image source={source} style={{ width: '100%', height: '100%' }} resizeMode="contain" /> : null}
       </View>
-      <Text style={styles.tkLabel} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.tkLabel, label.length > 26 && { fontSize: 13, lineHeight: 15 }]} numberOfLines={2}>{label}</Text>
       {right ? <Text style={[styles.tkRight2, bad && { color: '#b04a2a' }]}>{right}</Text> : null}
     </View>
   );
 }
 
-// A button drawn with the UI sheet's blank plates (green when you can press it, cream when not).
-function PlateBtn({ label, onPress, w, h, fs, disabled }) {
-  const tone = disabled ? 'btnCream' : 'btnGreen';
-  return (
-    <Pressable onPress={disabled ? undefined : onPress} style={{ width: w, height: h }}>
-      <PlateImage w={w} h={h} />
-      <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-        <Text numberOfLines={1} style={{ fontFamily: HEAD, fontSize: fs, fontWeight: 'bold', color: disabled ? '#8a7a60' : '#4a2a10' }}>{label}</Text>
-      </View>
-    </Pressable>
-  );
-}
+const PlateBtn = ({ label, onPress, w, h, fs, disabled }) => <PaintedButton label={label} onPress={onPress} disabled={disabled} tone={disabled ? 'cream' : 'green'} h={h} fontSize={fs} style={{ width: w }} />;
 
 // Place something on the card by its position in the card picture (900 x 593).
 const slot = (x0, y0, x1, y1) => ({
@@ -79,7 +80,6 @@ const slot = (x0, y0, x1, y1) => ({
   width: `${((x1 - x0) / 900) * 100}%`, height: `${((y1 - y0) / 593) * 100}%`,
 });
 
-const DAYDONE_H = 460;   // height of the day-complete sign when it is 900 wide
 const BOX_SPOT = { x: 870, y: 800, w: 330 };            // the empty place on the counter where the box / bouquet goes (picture px)
 
 // A flower you can pick up from the tray and drop into the box. The drop point is worked out
@@ -88,7 +88,7 @@ function TrayFlower({ flowerKey, count, x, y, size, fx, fy, onDrop }) {
   const drag = useRef(new Animated.ValueXY()).current;
   const [lifted, setLifted] = useState(false);
   const cfg = useRef({}); cfg.current = { x, y, onDrop, fx, fy };
-  const pan = useRef(PanResponder.create({
+  const pan = useRef(stagePan({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderGrant: () => setLifted(true),
@@ -106,6 +106,26 @@ function TrayFlower({ flowerKey, count, x, y, size, fx, fy, onDrop }) {
     <Animated.View {...pan.panHandlers} style={{ position: 'absolute', left: fx(x) - d / 2, top: fy(y) - d / 2, width: d, height: d, zIndex: lifted ? 60 : 30, opacity: count > 0 ? 1 : 0.35, transform: drag.getTranslateTransform() }}>
       <Image source={TRADE_IMAGES[TRADE_FLOWERS[flowerKey].img]} style={{ width: d * (lifted ? 1.25 : 1), height: d * (lifted ? 1.25 : 1) }} resizeMode="contain" pointerEvents="none" />
       <View style={styles.trayCount} pointerEvents="none"><Text style={styles.trayCountTxt}>{count}</Text></View>
+    </Animated.View>
+  );
+}
+
+// The customer has something to ask: a little cloud with a flower in it, bobbing over their head.
+function CallBubble({ w, flower, n, each }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const step = (toValue) => Animated.timing(a, { toValue, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([step(1), step(0)]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  const b = COUNTER_THINGS.bubble;
+  return (
+    <Animated.View style={{ position: 'absolute', left: '34%', top: 0, width: w, height: w * b.h / b.w, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -w * 0.07] }) }] }}>
+      <Image source={BUBBLE} resizeMode="contain" style={{ position: 'absolute', left: 0, top: 0, width: w, height: w * b.h / b.w }} />
+      {each ? each.map((src, i) => <Image key={i} source={src} resizeMode="contain" style={{ position: 'absolute', left: w * [0.07, 0.31, 0.55][i], top: w * [0.19, 0.1, 0.19][i], width: w * 0.36, height: w * 0.36 }} />)
+        : <Image source={flower} resizeMode="contain" style={{ position: 'absolute', left: w * (n > 1 ? 0.12 : 0.24), top: w * 0.1, width: w * 0.48, height: w * 0.48 }} />}
+      {!each && n > 1 && <Text style={{ position: 'absolute', left: w * 0.6, top: w * 0.21, fontFamily: 'PottedSerif', fontSize: w * 0.24, lineHeight: w * 0.3, color: '#4a2a10' }}>{`×${n}`}</Text>}
     </Animated.View>
   );
 }
@@ -134,10 +154,10 @@ export default function CounterScreen({ navigation, route }) {
   const [packed, setPacked] = useState([]);                  // flowers dropped in the box so far
   const [boxState, setBoxState] = useState('open');          // 'open' | 'closing' | 'closed'
   const [placing, setPlacing] = useState(null);              // a bouquet from the table being set on the counter
-  const [perfect, setPerfect] = useState(0);
   const drop = useRef(new Animated.Value(0)).current;        // the bouquet settling onto the counter
   const timers = useRef([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useBack(opened && phase === 'ask' && mode === 'card', () => setOpened(false));
   const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)); };
   const takeDown = (toBox) => {
     if (taking) return;
@@ -147,18 +167,6 @@ export default function CounterScreen({ navigation, route }) {
       later(() => { setTaking(false); stub.setValue(0); }, 400);
     });
   };
-  // a bouquet made at the table arrives here: set it on the counter, then the customer reacts
-  const deliver = route?.params?.deliver;
-  useEffect(() => {
-    if (!deliver) return;
-    navigation.setParams({ deliver: undefined });
-    setMode('pack'); setBoxState('closed'); setPlacing(deliver); drop.setValue(0);
-    Animated.timing(drop, { toValue: 1, duration: 520, easing: Easing.out(Easing.bounce), useNativeDriver: false }).start();
-    later(() => {
-      dispatch({ type: 'SELL_BOUQUET', flowers: deliver.flowers, paper: deliver.paper, ribbon: deliver.ribbon, customerId: deliver.customerId, neat: deliver.neat });
-      if (deliver.perfect) { setPerfect(deliver.payout); later(() => setPerfect(0), 1900); }
-    }, 900);
-  }, [deliver]);
   // a closed box packed at the workstation arrives: set it on the counter, then the customer reacts
   const deliverBox = route?.params?.deliverBox;
   useEffect(() => {
@@ -166,7 +174,7 @@ export default function CounterScreen({ navigation, route }) {
     navigation.setParams({ deliverBox: undefined });
     setMode('pack'); setPlacing({ pic: BOX_IMAGES.iso }); drop.setValue(0);
     Animated.timing(drop, { toValue: 1, duration: 520, easing: Easing.out(Easing.bounce), useNativeDriver: false }).start();
-    later(() => dispatch({ type: 'DELIVER_FLOWERS', id: deliverBox.orderId, given: deliverBox.given }), 900);
+    later(() => { dispatch({ type: 'DELIVER_FLOWERS', id: deliverBox.orderId, given: deliverBox.given }); playSfx(SFX.coin, 1); }, 900);
   }, [deliverBox]);
   const dropInBox = (flowerKey) => {
     if (!order || order.type !== 'flowers' || boxState !== 'open') return;
@@ -206,10 +214,14 @@ export default function CounterScreen({ navigation, route }) {
     return undefined;
   }, [live?.id, cur === null]);
 
+  // Whoever stood here is no longer on today's list (a new day came while the game was closed): the counter is free again.
+  useEffect(() => { if (cur && phase !== 'happy' && phase !== 'out' && !list.some((o) => o.id === cur.order.id)) { running.current && running.current.stop(); setCur(null); } }, [list, cur, phase]);
+
   // The one at the counter has been served: joy hops, thanks, then out the door.
+  const here = useIsFocused();
   const served = cur && list.find((o) => o.id === cur.order.id)?.done;
   useEffect(() => {
-    if (!served || phase !== 'ask') return undefined;
+    if (!served || !here || phase !== 'ask') return undefined;   // they wait for you to come back from the table before they say thank you
     setPhase('happy');
     setTimeout(() => setPhase('out'), HAPPY_MS);
     setCur((c) => ({ ...c, line: list.find((o) => o.id === c.order.id)?.upset ? 'Hmph. That is not what I asked for.' : (CUSTOMERS[c.order.customer]?.thanks ?? '') }));
@@ -225,14 +237,30 @@ export default function CounterScreen({ navigation, route }) {
     running.current = anim;
     anim.start(({ finished }) => { if (finished) { setCur(null); setPhase('in'); } });
     return undefined;
-  }, [served]);
+  }, [served, here, phase]);
 
   // (the effects above start animations that must outlive their own re-render, so
   // they are stopped only when the screen goes away)
   useEffect(() => () => running.current && running.current.stop(), []);
 
+  // "Later": the customer goes to the end of the queue and the next one comes in. If nobody else is waiting, the slip just closes.
+  const askLater = () => {
+    setOpened(false);
+    if (openOrders(state.player).length < 2) return;
+    dispatch({ type: 'LATER_CUSTOMER', id: cur.order.id });
+    setPhase('out');
+    const anim = Animated.parallel([
+      Animated.timing(t, { toValue: 0, duration: 900, easing: Easing.in(Easing.quad), useNativeDriver: false }),
+      Animated.timing(gone, { toValue: 0, duration: 900, useNativeDriver: false }),
+      hopLoop(3, 300),
+    ]);
+    running.current = anim;
+    anim.start(({ finished }) => { if (finished) { setCur(null); setPhase('in'); } });
+  };
   const order = cur?.order;
   const upset = !!(cur && list.find((o) => o.id === cur.order.id)?.upset);
+  const made = cur && list.find((o) => o.id === cur.order.id)?.made;   // the bouquet they were given
+  const fullW = (SPOT.h * SPRITE_ASPECT * sh) / H;                       // how wide they are drawn at the counter
   const c = order ? CUSTOMERS[order.customer] : null;
   const harvested = state.player.harvestedFlowers ?? {};
   const have = order ? (harvested[order.flowerKey] ?? 0) : 0;
@@ -249,6 +277,7 @@ export default function CounterScreen({ navigation, route }) {
   return (
     <View style={styles.root} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <Image source={COUNTER_BG} style={styles.bg} resizeMode="stretch" />
+      {sw > 0 && <ShopDressing sw={sw} sh={sh} />}
 
       {sw > 0 && cur && (
         // everything below the counter's top edge is cut off, so they stand behind it
@@ -266,14 +295,21 @@ export default function CounterScreen({ navigation, route }) {
               ],
             }}
           >
-            <Image source={(CUSTOMER_POSES[order.customer] || {})[phase === 'in' ? 'wave' : phase === 'ask' ? 'think' : (upset ? 'angry' : (order.type === 'flowers' ? 'box' : 'hold'))] || CUSTOMER_IMAGES[order.customer]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+            {phase !== 'in' && phase !== 'ask' && !upset && canHold(order.customer, made) ? (
+              <Animated.View style={{ position: 'absolute', width: fullW, height: fullW * 1.5, left: Animated.multiply(Animated.subtract(Animated.multiply(height, SPRITE_ASPECT * sh / H), fullW), 0.5), top: Animated.multiply(Animated.subtract(Animated.multiply(height, sh / H), fullW * 1.5), 0.5), transform: [{ scale: Animated.divide(height, SPOT.h) }] }}>
+                <CustomerBouquet customer={order.customer} made={made} w={fullW} />
+              </Animated.View>
+            ) : <Image source={(CUSTOMER_POSES[order.customer] || {})[phase === 'in' ? 'wave' : phase === 'ask' ? 'think' : (upset ? 'angry' : (order.type === 'flowers' ? 'box' : 'hold'))] || CUSTOMER_IMAGES[order.customer]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />}
           </Animated.View>
         </View>
       )}
 
+      {/* the things on the counter stand in front of the customer */}
+      {sw > 0 && ['till', 'cup', 'ribbons', 'scissors'].map((n) => <CounterThing key={n} name={n} sw={sw} sh={sh} style={{ zIndex: 7 }} />)}
+
       {sw > 0 && cur && phase === 'ask' && mode === 'card' && !opened && (
         <Pressable onPress={() => setOpened(true)} style={{ position: 'absolute', left: fx(SPOT.x - 190), top: fy(110), width: fx(380), height: fy(540), zIndex: 12 }}>
-          <View pointerEvents="none" style={styles.callBubble}><Text style={styles.callTxt}>!</Text></View>
+          <CallBubble w={fx(170)} flower={TRADE_IMAGES[TRADE_FLOWERS[order.flowerKey]?.img] || art} n={order.type === 'flowers' ? order.qty : 1} each={order.type !== 'flowers' && order.combo?.length === 3 ? order.combo.map((k) => TRADE_IMAGES[TRADE_FLOWERS[k]?.img] || art) : null} />
         </Pressable>
       )}
 
@@ -298,34 +334,35 @@ export default function CounterScreen({ navigation, route }) {
               <>
                 <View style={styles.ticket}>
                   <View style={styles.tkLeft}>
-                    <View style={styles.tkPortrait}><Portrait customerKey={order.customer} size={Math.round(fx(100))} bare /></View>
-                    <Text style={[styles.name, { fontSize: 15 }]} numberOfLines={1}>{c.name}</Text>
+                    <Text style={[styles.name, { fontSize: 19, lineHeight: 22, textAlign: 'center' }]} numberOfLines={2}>{c.name.replace('Gardener ', '')}</Text>
                     <Text style={[styles.tkCount, { fontSize: 11 }]}>Customer {Math.min(done + 1, CUSTOMERS_PER_DAY)} of {CUSTOMERS_PER_DAY}</Text>
                   </View>
                   <View style={styles.tkRight}>
                     <View style={styles.tkSay}><Text style={styles.say} numberOfLines={3}>{customerLine(order, 'short')}</Text></View>
-                    <Text style={styles.tkHead}>{order.type === 'flowers' ? 'They would like' : 'Make them a bouquet'}</Text>
+                    <View style={styles.tkHeadRow}>
+                      <Text style={styles.tkHead}>{order.type === 'flowers' ? 'They would like' : 'Make them a bouquet'}</Text>
+                  <View style={styles.tkReward}>
+                    <Image source={UI_IMAGES.goldcoins} style={styles.coin} resizeMode="contain" />
+                    <Text style={styles.pay}>{order.type === 'flowers' ? `${order.coins} coins` : `Tip up to ${Math.round(order.tip * 1.5)}`}</Text>
+                    {order.type === 'flowers' && order.seed && SEED_ICONS[order.seed] ? <Image source={SEED_ICONS[order.seed]} style={styles.seed} resizeMode="contain" /> : null}
+                  </View>
+                    </View>
                     {order.type === 'flowers' ? (
-                      <TkRow fx={fx} source={FLOWER_ART[order.flowerKey] || art} label={flowerName(order.flowerKey)} right={`${Math.min(have, order.qty)} / ${order.qty}`} bad={have < order.qty} />
+                      <TkRow fx={fx} source={art} label={flowerName(order.flowerKey)} right={`${Math.min(have, order.qty)} / ${order.qty}`} bad={have < order.qty} />
                     ) : (
                       <>
-                        <TkRow fx={fx} source={FLOWER_ART[order.flowerKey] || art} cluster={order.combo} label={order.combo ? 'Flowers' : flowerName(order.flowerKey)} />
+                        <TkRow fx={fx} source={art} cluster={order.combo} label={order.combo ? tidy(order.combo) : flowerName(order.flowerKey)} right={order.combo ? `${gotOf(order.combo, state.player.harvestedFlowers)} / ${order.combo.length}` : undefined} bad={!!order.combo && gotOf(order.combo, state.player.harvestedFlowers) < order.combo.length} />
                         <TkRow fx={fx} source={PAPER_ART[order.paper] || MAKE_IMAGES.paper} label={`${BOUQUET_PAPERS[order.paper]?.name} paper`} />
-                        <TkRow fx={fx} source={(BOW_IMAGES[BOW_COLOR[order.ribbon]] || [])[0] || MAKE_IMAGES[order.ribbon]} label={`${RIBBON_NAMES[order.ribbon]} ribbon`} />
+                        <TkRow fx={fx} source={(BOW_IMAGES[BOW_COLOR[order.ribbon]] || [])[0] || MAKE_IMAGES[order.ribbon]} label={((r) => `${r[0].toUpperCase()}${r.slice(1)} ribbon`)(RIBBON_NAMES[order.ribbon] ?? 'red')} />
                       </>
                     )}
                   </View>
                 </View>
                 <View style={styles.tkFoot}>
-                  <View style={styles.tkReward}>
-                    <Image source={UI_IMAGES.goldcoins} style={styles.coin} resizeMode="contain" />
-                    <Text style={styles.pay}>{order.type === 'flowers' ? `${order.coins} coins` : `+ up to ${Math.round(order.tip * 1.5)} tip`}</Text>
-                    <Text style={styles.xp}>+{order.xp} xp</Text>
-                    {order.type === 'flowers' && order.seed && SEED_ICONS[order.seed] ? <Image source={SEED_ICONS[order.seed]} style={styles.seed} resizeMode="contain" /> : null}
-                  </View>
+                  <PaintedButton label="Later" tone="cream" onPress={askLater} h={fx(62)} fontSize={Math.max(13, fx(21))} style={{ width: Math.max(74, fx(140)) }} />
                   <PlateBtn
-                    label={order.type === 'flowers' ? (canGive ? 'Pack the flowers' : 'Not enough yet') : 'To the bouquet table'}
-                    w={fx(215)} h={fx(46)} fs={Math.max(12, fx(16))} disabled={order.type === 'flowers' && !canGive}
+                    label={order.type === 'flowers' ? (have >= order.qty ? 'Pack the flowers' : canGive ? 'Pack other flowers' : 'Not enough yet') : 'To the table'}
+                    w={Math.max(138, fx(262))} h={fx(62)} fs={Math.max(13, fx(21))} disabled={order.type === 'flowers' && !canGive}
                     onPress={() => takeDown(order.type === 'flowers')}
                   />
                 </View>
@@ -347,9 +384,9 @@ export default function CounterScreen({ navigation, route }) {
             }} />
           ) : (
             <View pointerEvents="none" style={{ position: 'absolute', left: fx(BOX_SPOT.x - BOX_SPOT.w / 2), top: fy(BOX_SPOT.y - BOX_SPOT.w * 0.36), width: fx(BOX_SPOT.w), height: fx(BOX_SPOT.w) * 0.72, zIndex: 28 }}>
-              <Image source={boxState === 'open' ? BOX_IMAGES.open : boxState === 'closing' ? BOX_IMAGES.closing : BOX_IMAGES.top} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="contain" />
+              <Image source={boxState === 'open' ? BOX_IMAGES.open : boxState === 'closing' ? BOX_IMAGES.closing : BOX_IMAGES.top} style={boxState === 'closed' ? { position: 'absolute', left: '14%', top: '30%', width: '72%', height: '68%' } : { position: 'absolute', width: '100%', height: '100%' }} resizeMode="contain" />
               {boxState === 'open' && packed.map((k, i) => (
-                <Image key={i} source={TRADE_IMAGES[TRADE_FLOWERS[k].img]} resizeMode="contain" style={{ position: 'absolute', left: `${22 + i * 22}%`, top: '32%', width: '30%', height: '40%' }} />
+                <Image key={i} source={TRADE_IMAGES[TRADE_FLOWERS[k].img]} resizeMode="contain" style={{ position: 'absolute', left: `${17 + i * 18}%`, top: '36%', width: '30%', height: '40%' }} />
               ))}
             </View>
           )}
@@ -358,34 +395,47 @@ export default function CounterScreen({ navigation, route }) {
 
       {/* the customer's reaction once you have handed it over */}
       {sw > 0 && cur && phase === 'happy' && cur.line ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: (sw - fx(620)) / 2, top: fy(40), width: fx(620), height: fx(620) * 113 / 489, zIndex: 40, alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={ORDER_ART.banner} style={styles.slip} resizeMode="stretch" />
+        <View pointerEvents="none" frame="tag" style={{ position: 'absolute', left: (sw - fx(680)) / 2, top: fy(40), width: fx(680), paddingVertical: 10, zIndex: 40, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={[styles.say, { color: upset ? '#8a2a1a' : '#4a2a10', fontSize: 16, textAlign: 'center', paddingHorizontal: fx(50) }]} numberOfLines={2}>{cur.line}</Text>
         </View>
       ) : null}
-      {perfect > 0 && <Celebration fx={fx} fy={fy} coins={perfect} />}
+      {/* the ribbon rack: over to the bouquet table, whoever is waiting */}
+      {sw > 0 && !(phase === 'ask' && opened) && mode === 'card' && cur && (
+        <MapTagButton label="Bouquets" x={940} y={262} box={{ w: sw, h: sh }} z={13} onPress={() => navigation.navigate('Bouquet')} />
+      )}
+      {sw > 0 && !cur && done < CUSTOMERS_PER_DAY && <PaintedButton label="Make a bouquet" tone="green" h={fx(80)} fontSize={Math.max(14, fx(26))} onPress={() => navigation.navigate('Bouquet')} style={{ position: 'absolute', left: (sw - fx(330)) / 2, top: fy(600), width: fx(330), zIndex: 45 }} />}
 
       {sw > 0 && !cur && (
         done >= CUSTOMERS_PER_DAY ? (
           <>
           <View pointerEvents="none" style={styles.haze} />
-          <Animated.Image pointerEvents="none" source={ORDER_ART.daydone} resizeMode="contain" style={{ position: 'absolute', left: (sw - fx(1100)) / 2, top: fy(-10), width: fx(1100), height: fx(1100) * (DAYDONE_H / 900), zIndex: 40 }} />
+          <View frame="panel" style={[styles.dayCard, { left: (sw - fx(900)) / 2, top: fy(150), width: fx(900) }]}>
+            <Text style={styles.dayTitle}>Day complete</Text>
+            <View style={styles.dayFaces}>
+              {list.filter((o) => o.done && CUSTOMERS[o.customer]).slice(0, CUSTOMERS_PER_DAY).map((o) => (
+                <View key={o.id} style={{ alignItems: 'center', gap: 3 }}>
+                  <Portrait customerKey={o.customer} size={fx(150)} />
+                  <Text style={styles.dayName}>{CUSTOMERS[o.customer].name.replace('Gardener ', '')}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.dayTxt}>Everyone has been served. New customers come tomorrow.</Text>
+            <PaintedButton label="Make a bouquet" tone="green" h={fx(80)} fontSize={Math.max(14, fx(26))} onPress={() => navigation.navigate('Bouquet')} style={{ width: fx(330), alignSelf: 'center' }} />
+          </View>
           </>
         ) : (
-          <View pointerEvents="none" style={{ position: 'absolute', left: (sw - fx(760)) / 2, top: fy(230), width: fx(760), height: fx(760) * 113 / 489, zIndex: 40, alignItems: 'center', justifyContent: 'center' }}>
-            <Image source={ORDER_ART.banner} style={styles.slip} resizeMode="stretch" />
+          <View pointerEvents="none" frame="tag" style={{ position: 'absolute', left: (sw - fx(700)) / 2, top: fy(300), width: fx(700), paddingVertical: 14, zIndex: 40, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={styles.quietTxt} numberOfLines={2}>The shop is quiet right now.</Text>
           </View>
         )
       )}
 
 
+      <CoinHUD />
       <ScreenHud
         sw={sw} sh={sh}
-        onSettings={() => navigation.navigate('Settings')}
         onMap={() => navigation.navigate('Map')}
         onInventory={() => setInvOpen(true)}
-        onBook={() => navigation.navigate('FlowerBook')}
       />
       {invOpen && <InventoryOverlay onClose={() => setInvOpen(false)} onPick={() => setInvOpen(false)} />}
     </View>
@@ -397,54 +447,60 @@ const styles = StyleSheet.create({
   bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   bubbleWrap: { position: 'absolute', zIndex: 20 },
   tray: { position: 'absolute', backgroundColor: 'rgba(250,236,200,0.9)', borderRadius: 18, borderWidth: 3, borderColor: '#b8793a', zIndex: 20, alignItems: 'center', paddingTop: 6 },
-  trayHint: { fontFamily: HEAD, fontSize: 15, color: '#5a3410' },
+  trayHint: { fontFamily: 'Nunito', fontSize: 13, color: '#5a3410' },
   trayCount: { position: 'absolute', right: -4, bottom: -4, backgroundColor: '#5a3410', borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  trayCountTxt: { fontFamily: HEAD, fontSize: 12, color: '#fff3d6' },
+  trayCountTxt: { fontFamily: 'Nunito', fontSize: 10.5, color: '#fff3d6' },
   callBubble: { position: 'absolute', top: 0, alignSelf: 'center', left: '38%', width: 54, height: 54, borderRadius: 27, backgroundColor: '#fbf0cf', borderWidth: 3, borderColor: '#b8793a', alignItems: 'center', justifyContent: 'center' },
-  callTxt: { fontFamily: HEAD, fontSize: 30, color: '#b04a2a', fontWeight: 'bold' },
+  callTxt: { fontFamily: HEAD, fontSize: 28, color: '#b04a2a' },
   haze: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 15, backgroundColor: 'rgba(48,30,14,0.5)', ...(Platform.OS === 'web' ? { backdropFilter: 'blur(5px)', WebkitBackdropFilter: 'blur(5px)' } : {}) },
   bubble: { alignItems: 'stretch' },
   plainCard: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 20 },
   ticket: { position: 'absolute', left: '5%', right: '5%', top: '7%', height: '60%', flexDirection: 'row', gap: 16 },
-  tkLeft: { width: '25%', alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
-  tkPortrait: { width: '70%', aspectRatio: 1, borderRadius: 14, backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  tkCount: { fontFamily: BODY, fontSize: 12.5, color: '#8a6a40' },
+  tkLeft: { width: '25%', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 10 },
+  tkPortrait: { width: '70%', aspectRatio: 1, borderRadius: 14, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  tkCount: { fontFamily: BODY, fontSize: 11, color: '#8a6a40' },
   tkRight: { flex: 1, justifyContent: 'flex-start' },
-  tkSay: { paddingHorizontal: 2, paddingBottom: 8, marginBottom: 8, borderBottomWidth: 2, borderBottomColor: '#d9bd86' },
-  tkHead: { fontFamily: HEAD, fontSize: 12, color: '#7a5030', marginBottom: 2 },
-  tkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: '#d9bd86' },
+  tkSay: { paddingHorizontal: 2, paddingBottom: 6, marginBottom: 5, borderBottomWidth: 2, borderBottomColor: '#e2d2b4' },
+  tkHead: { fontFamily: 'Nunito', fontSize: 10.5, color: '#7a5030', marginBottom: 2 },
+  tkHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 1 },
+  tkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 2, paddingVertical: 2, borderBottomWidth: 1, borderBottomColor: '#e2d2b4' },
   tkIcon: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   tkLabel: { flex: 1, fontFamily: HEAD, fontSize: 14, color: '#4a2a10' },
-  tkRight2: { fontFamily: HEAD, fontSize: 14, color: '#3f7a2e', fontWeight: 'bold' },
-  tkFoot: { position: 'absolute', left: '31%', right: '5%', bottom: '7%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  tkReward: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 4 },
-  tileBox: { backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', borderRadius: 14 },
-  rewardBar: { backgroundColor: '#ecd9a6', borderRadius: 12, borderWidth: 2, borderColor: '#d9bd86' },
+  tkRight2: { fontFamily: HEAD, fontSize: 13, color: '#3f7a2e' },
+  tkFoot: { position: 'absolute', left: '31%', right: '6%', bottom: '5.5%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
+  tkReward: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 2 },
+  tileBox: { backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', borderRadius: 14 },
+  rewardBar: { backgroundColor: '#ecd9a6', borderRadius: 12, borderWidth: 2, borderColor: '#e2d2b4' },
   inner: { position: 'absolute', left: '14%', right: '15%', top: '17%', bottom: '13%', justifyContent: 'space-between' },
   fillImg: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   go: { justifyContent: 'center', alignItems: 'center', paddingTop: '2.5%' },
-  goTxt: { fontFamily: HEAD, fontSize: 17, color: '#fbf3da', textShadowColor: 'rgba(40,24,6,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+  goTxt: { fontFamily: 'Nunito', fontSize: 14.5, color: '#fbf3da', textShadowColor: 'rgba(40,24,6,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
   slip: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   tail: { position: 'absolute', left: -14, top: 120, width: 0, height: 0, borderTopWidth: 12, borderBottomWidth: 12, borderRightWidth: 18, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: '#7a3e1a' },
   who: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-  name: { fontFamily: HEAD, fontSize: 18, color: '#4a2a10' },
-  count: { fontFamily: BODY, fontSize: 12.5, color: '#8a6a40' },
-  say: { fontFamily: BODY, fontSize: 14, color: '#4a2a10', lineHeight: 15 },
+  name: { fontFamily: HEAD, fontSize: 17, color: '#4a2a10' },
+  count: { fontFamily: BODY, fontSize: 11, color: '#8a6a40' },
+  say: { fontFamily: BODY, fontSize: 12.5, color: '#4a2a10', lineHeight: 16 },
   photo: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 4 },
-  tileTxt: { fontFamily: HEAD, fontSize: 13, color: '#6a4a28' },
+  tileTxt: { fontFamily: 'Nunito', fontSize: 11, color: '#6a4a28' },
   reward: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   orderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   flower: { width: 30, height: 32 },
-  want: { fontFamily: HEAD, fontSize: 17, color: '#3f7a2e' },
+  want: { fontFamily: 'Nunito', fontSize: 14.5, color: '#3f7a2e' },
   ribbon: { width: 70, height: 6.5 },
   coin: { width: 18, height: 18 },
-  pay: { fontFamily: HEAD, fontSize: 16, color: '#a8700a' },
-  xp: { fontFamily: BODY, fontSize: 13, color: '#8a6a40', marginLeft: 4 },
+  pay: { fontFamily: 'Nunito', fontSize: 14, color: '#a8700a' },
+  xp: { fontFamily: BODY, fontSize: 11.5, color: '#8a6a40', marginLeft: 1 },
   seed: { width: 22, height: 22, marginLeft: 6 },
   doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stamp: { width: 40, height: 39 },
   quiet: { position: 'absolute', alignItems: 'center', zIndex: 10 },
-  quietTxt: { fontFamily: HEAD, fontSize: 22, color: '#4a2a10', textAlign: 'center', paddingLeft: 60, paddingRight: 150, fontWeight: 'bold' },
+  dayCard: { position: 'absolute', zIndex: 40, alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 20 },
+  dayTitle: { fontFamily: HEAD, fontSize: 26, color: '#4a2a10' },
+  dayFaces: { flexDirection: 'row', gap: 18 },
+  dayName: { fontFamily: HEAD, fontSize: 14, color: '#4a2a10' },
+  dayTxt: { fontFamily: BODY, fontSize: 13, color: '#6a4524', textAlign: 'center' },
+  quietTxt: { fontFamily: HEAD, fontSize: 20.5, color: '#4a2a10', textAlign: 'center' },
   bottom: { position: 'absolute', right: 16, bottom: 12, zIndex: 30 },
 });

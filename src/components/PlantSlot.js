@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Twinkles from './Twinkles';
+import { maxStageFor } from '../engine/gameEngine';
 import { Image, View, StyleSheet } from 'react-native';
-import { POTTED_PLANT_IMAGES, HANGING_PLANT_IMAGES, HPLANT_IMAGES, PPLANT_IMAGES, UI_IMAGES } from '../engine/assets';
+import { POTTED_PLANT_IMAGES, HANGING_PLANT_IMAGES, UI_IMAGES } from '../engine/assets';
+import { SHELF_PLANTS, HANGING_PLANT_ART } from '../engine/plants';
 import PottedArt, { pottedLayout } from './PottedArt';
-import HangingArt, { hangingBox } from './HangingArt';
+import { hangingBox } from './HangingArt';
+import HungPot from './HungPot';
 import { projectSize } from '../engine/project';
 import { useLayout } from '../context/LayoutContext';
 import { isThirsty } from '../engine/gameEngine';
@@ -92,16 +96,16 @@ function getPlantImage(slot) {
   return imgs[idx] ?? imgs[0];
 }
 
-export default function PlantSlot({ slot, position, onPress, onPestPress, baseWidthOverride, aspectOverride, potHeightOverride, potWidthOverride }) {
+export default function PlantSlot({ slot, position, onPress, onPestPress, baseWidthOverride, aspectOverride, potHeightOverride, potWidthOverride, hooks, onHang }) {
   const { width: sw, height: sh } = useLayout();
   const { state } = useGame();
   const armed = !!state.heldRemedy;   // a remedy is picked up: taps go to the plant
   const isPotted = slot.type === 'potted';
   // Hanging plants with the new art: a chosen pot (bare while a seed) with the plant drawn on top of its rim.
-  const newHang = !isPotted && !!slot.flowerKey && !!HPLANT_IMAGES[slot.flowerKey];
+  const newHang = !isPotted && !!slot.flowerKey && !!HANGING_PLANT_ART[slot.flowerKey];
   const potStyle = slot.pot ?? 'macrame';
   // Shelf plants with the new art: a chosen pot (bare while a seed) with the plant growing out of its soil.
-  const newPot = isPotted && !!slot.flowerKey && !!PPLANT_IMAGES[slot.flowerKey];
+  const newPot = isPotted && !!slot.flowerKey && !!SHELF_PLANTS[slot.flowerKey];
   const shelfPot = slot.pot ?? 4;
   // baseWidthOverride lets a room set its own hanging-pot width (room 2) without
   // affecting other rooms that use the shared BASE_HANGING_W.
@@ -126,6 +130,7 @@ export default function PlantSlot({ slot, position, onPress, onPestPress, baseWi
 
   // A pest replaces the thirsty hint — it has to go before the plant can grow.
   const thirsty = isThirsty(slot) && !slot.pest;
+  const ready = !!slot.flowerKey && !slot.pest && slot.stage >= maxStageFor(slot.type, slot.flowerKey);
   const drop = Math.round(Math.max(imgW * 0.26, 18)); // water-drop badge size
   // Pest sits on the foliage: size from the un-scaled pot width so it's the same
   // on every flower (base px, scaled to the screen); PEST_X/PEST_Y are fractions
@@ -137,17 +142,19 @@ export default function PlantSlot({ slot, position, onPress, onPestPress, baseWi
   // Use raw responder instead of TouchableOpacity so the watering can's pan
   // gesture always wins — TouchableOpacity intercepts drags and causes a jump.
   const pressStart = useRef(null);
+  const [nudge, setNudge] = useState(0);   // goes up by one on every touch: the plant wiggles
   if (newPot) {
     const potW = Math.round(projectSize(potWidthOverride ?? 90, sw, sh));
-    const L = pottedLayout(shelfPot, slot.flowerKey, slot.stage, potW);
+    const L = pottedLayout(shelfPot, slot.flowerKey, slot.stage, potW, slot.wilting);
     return (
       <View
         style={[styles.container, { left: position.x - L.anchorX, top: position.y - L.anchorBottom, width: L.boxW, height: L.boxH }]}
         onStartShouldSetResponder={() => true}
-        onResponderGrant={() => { pressStart.current = Date.now(); }}
+        onResponderGrant={() => { pressStart.current = Date.now(); setNudge((n) => n + 1); }}
         onResponderRelease={() => { if (pressStart.current && Date.now() - pressStart.current < 300) onPress(slot, position); pressStart.current = null; }}
       >
-        <PottedArt layout={L} potW={potW} wilting={slot.wilting} />
+        <PottedArt layout={L} potW={potW} seed={position.x * 0.013 + position.y * 0.02} watered={slot.lastWatered || 0} nudge={nudge} />
+        {ready && <Twinkles x={L.anchorX - potW * 0.75} y={0} w={potW * 1.5} h={L.boxH * 0.6} size={Math.round(potW * 0.36)} seed={position.x} />}
         {thirsty && <Image source={UI_IMAGES.waterdrop} style={{ position: 'absolute', width: Math.round(potW * 0.26), height: Math.round(potW * 0.3), left: L.anchorX - potW * 0.13, top: -potW * 0.1, zIndex: 9 }} resizeMode="contain" />}
         {slot.pest && <Pest type={slot.pest} size={Math.round(projectSize(58, sw, sh))} cx={L.anchorX} cy={L.boxH * 0.4} onClear={() => onPestPress && onPestPress(slot)} armed={armed} interactive={PEST_CONFIG.handClearing} />}
         {isShielded(slot) && (
@@ -162,13 +169,8 @@ export default function PlantSlot({ slot, position, onPress, onPestPress, baseWi
     const ph = Math.round(projectSize(potHeightOverride ?? 200, sw, sh));
     const bx = hangingBox(potStyle, ph);
     return (
-      <View
-        style={[styles.container, { left: position.x - bx.hookX, top: position.y, width: bx.w, height: bx.h }]}
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={() => { pressStart.current = Date.now(); }}
-        onResponderRelease={() => { if (pressStart.current && Date.now() - pressStart.current < 300) onPress(slot, position); pressStart.current = null; }}
-      >
-        <HangingArt pot={potStyle} plantKey={slot.flowerKey} stage={slot.stage} h={ph} wilting={slot.wilting} wire={position.wire || 0} />
+      <HungPot slot={slot} position={position} hooks={hooks} h={ph} onPress={onPress} onHang={onHang}>
+        {ready && <Twinkles x={bx.hookX - ph * 0.3} y={ph * 0.35} w={ph * 0.6} h={ph * 0.6} size={Math.round(ph * 0.15)} seed={position.x} />}
         {thirsty && <Image source={UI_IMAGES.waterdrop} style={{ position: 'absolute', width: Math.round(ph * 0.1), height: Math.round(ph * 0.116), left: bx.hookX - ph * 0.05, top: ph * 0.2, zIndex: 9 }} resizeMode="contain" />}
         {slot.pest && <Pest type={slot.pest} size={Math.round(projectSize(64, sw, sh))} cx={bx.hookX} cy={ph * 0.6} onClear={() => onPestPress && onPestPress(slot)} armed={armed} interactive={PEST_CONFIG.handClearing} />}
         {isShielded(slot) && (
@@ -176,7 +178,7 @@ export default function PlantSlot({ slot, position, onPress, onPestPress, baseWi
             <RemedyIcon kind="sachet" size={Math.max(18, Math.round(ph * 0.14))} />
           </View>
         )}
-      </View>
+      </HungPot>
     );
   }
   if (!img) return null;
@@ -184,7 +186,7 @@ export default function PlantSlot({ slot, position, onPress, onPestPress, baseWi
     <View
       style={[styles.container, { left, top, width: imgW, height: imgH }]}
       onStartShouldSetResponder={() => true}
-      onResponderGrant={() => { pressStart.current = Date.now(); }}
+      onResponderGrant={() => { pressStart.current = Date.now(); setNudge((n) => n + 1); }}
       onResponderRelease={() => {
         if (pressStart.current && Date.now() - pressStart.current < 300) {
           onPress(slot, position);

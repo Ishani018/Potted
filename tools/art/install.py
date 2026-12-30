@@ -1,0 +1,6 @@
+"""Install traced scenes at 2x, same paths (jpegs become png)."""
+import sys, numpy as np; from PIL import Image; from calm import calm
+A='/Users/ishani/Desktop/Projects/potted/assets/'
+M=dict(main='ui_comps/mainscreen.png',map='ui_comps/mapoftown_v3.png',home='homeinsidescreen.png',greenhouse='rooms/greenhouse.png',balcony='rooms/balcony.png',sunroom='rooms/sunroom.png',nursery='shop/nursery_v12.png',counter='shop/counter.png',workspace='shop/workspace_v4.png',cafe='ui_comps/cafe4.png',building='building/building.png',lobby='building/lobby.png',apt1='building/apt1.png',apt2='building/apt2.png',apt3='building/apt3.png',shop_closed='petshop/shop_closed.png',shop_food='petshop/shop_food_open.png',shop_foster='petshop/shop_foster_open.png',shop_both='petshop/shop_both_open.png',foster='foster/center.png',aisle='petfood/aisle.png',petroom='petroom.png',trade='flowertradeshop.png')
+for n in sys.argv[1:] or M:
+    im=Image.open(f'out/{n}.png').convert('RGB'); im=Image.fromarray(calm(np.array(im)[...,::-1])[...,::-1].copy()); im=im.resize((im.width*2,im.height*2),0); q=im.quantize(256,dither=0); q.save(A+M[n],optimize=True); print(n,im.size,round(__import__('os').path.getsize(A+M[n])/1e3))

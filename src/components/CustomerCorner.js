@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Image, TouchableOpacity, Animated, Easing, StyleSheet } from 'react-native';
+import { Image, Animated, Easing, StyleSheet } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 import { useGame } from '../context/GameContext';
 import { TRADE_IMAGES, SEED_IMAGES, UI_IMAGES } from '../engine/assets';
 import { CUSTOMERS, TRADE_FLOWERS, CUSTOMERS_PER_DAY } from '../constants/gameData';
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', zIndex: 250,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rule: { height: 1, backgroundColor: '#d9bd86' },
+  rule: { height: 1, backgroundColor: '#e2d2b4' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   icon: { width: 34, height: 34 },
   coin: { width: 20, height: 20 },

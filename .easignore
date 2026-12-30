@@ -1,0 +1,18 @@
+# What a store build leaves out. This file replaces .gitignore for builds, so every picture and sound in assets/ is sent.
+node_modules/
+.expo/
+.git/
+.claude/
+dist/
+*.log
+.env
+.DS_Store
+art_originals/
+release/
+tools/
+marketing/
+potted_marketing/
+potted_marketing_/
+readme_assets/
+layout-editor.html
+potted_snappoints.txt

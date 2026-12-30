@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { View, Image, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
 import { useGame } from '../context/GameContext';
-import { FOSTER_BG, FOSTER_REST_IMAGES } from '../engine/assets';
+import { FOSTER_BG } from '../engine/assets';
 import { STRAYS, FOSTER_SEATS, strayFits, FOSTER_SIZE, FOSTER_BASE_W, CUSTOMERS } from '../constants/gameData';
+import CoinHUD from '../components/CoinHUD';
 import ScreenHud from '../components/ScreenHud';
 import InventoryOverlay from '../components/InventoryOverlay';
 import PetSprite from '../components/PetSprite';
-import { PixelText, PixelPanel } from '../components/Pixel';
+import { MapTagButton } from '../components/MapTag';
 import PetTag from '../components/PetTag';
 import { AdoptModal } from '../components/PetCard';
 
@@ -46,10 +47,8 @@ export default function FosterScreen({ navigation }) {
       {sw > 0 && strays.map((stray) => {
         const def = STRAYS[stray.key];
         const seat = seatOf(stray);
-        const rest = FOSTER_REST_IMAGES[stray.key];
-        const aspect = rest ? def.restAspect : def.aspect;
-        const w = fw((rest ? def.restFw : def.fw) * seat.scale);
-        const h = w / aspect;
+        const w = fw(def.fw * seat.scale);
+        const h = w / def.aspect;
         const on = hovered === stray.key;
         return (
           <Pressable
@@ -59,36 +58,30 @@ export default function FosterScreen({ navigation }) {
             onHoverOut={() => setHovered((k) => (k === stray.key ? null : k))}
             onPress={() => setPicked(stray)}
           >
-            <PetSprite petKey={stray.key} w={w} h={h} source={rest} asleep={rest ? true : undefined} />
-            <View style={styles.tagWrap} pointerEvents="none"><PetTag show={on} label="FOSTER" /></View>
+            <PetSprite petKey={stray.key} w={w} h={h} size={fw((def.species === 'dog' ? 104 : 90) * seat.scale)} shadow />
+            <View style={styles.tagWrap} pointerEvents="none"><PetTag show={on} label="Foster" /></View>
           </Pressable>
         );
       })}
 
-      {sw > 0 && strays.length === 0 && (
-        <View style={styles.empty} pointerEvents="none">
-          <PixelText size={8}>NO STRAYS RIGHT NOW</PixelText>
-          <PixelText size={7} color="#f6e2b8" style={{ marginTop: 4 }}>CUSTOMERS BRING THEM IN FROM TIME TO TIME</PixelText>
-        </View>
-      )}
-
+      {/* the room's name, and a line under it when nobody is waiting */}
       {sw > 0 && (
         <View style={styles.roomTitle} pointerEvents="none">
-          <PixelPanel style={{ paddingHorizontal: 4 }}>
-            <PixelText size={9}>FOSTER CENTER</PixelText>
-          </PixelPanel>
+          <Text style={styles.title}>{strays.length ? 'Foster room' : 'Foster room: no strays today'}</Text>
         </View>
       )}
 
       {/* the door on the right leads back into the pet shop */}
       {sw > 0 && (
         <Pressable
-          style={{ position: 'absolute', left: fx(1150), top: fy(70), width: fx(1480 - 1150), height: fy(580 - 70), zIndex: 6 }}
+          style={{ position: 'absolute', left: fx(1530), top: fy(280), width: fx(1677 - 1530), height: fy(757 - 280), zIndex: 6 }}
           onPress={() => navigation.navigate('PetShop')}
         />
       )}
 
-      <ScreenHud sw={sw} sh={sh} onSettings={() => navigation.navigate('Settings')} onMap={() => navigation.navigate('Map')} onInventory={() => setInvOpen(true)} />
+      <MapTagButton label="Pet shop" x={1290} y={188} box={box} onPress={() => navigation.navigate('PetShop')} />
+      <CoinHUD />
+      <ScreenHud sw={sw} sh={sh} onMap={() => navigation.navigate('Map')} onInventory={() => setInvOpen(true)} />
 
       {picked && <AdoptModal petKey={picked.key} onClose={() => setPicked(null)} finder={picked.finder} />}
       {invOpen && <InventoryOverlay onClose={() => setInvOpen(false)} onPick={() => setInvOpen(false)} />}
@@ -100,17 +93,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1a1200' },
   bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   tagWrap: { position: 'absolute', left: -40, right: -40, top: -22, alignItems: 'center', zIndex: 50 },
-  empty: { position: 'absolute', left: 0, right: 0, top: '12%', alignItems: 'center', zIndex: 30 },
-  back: { position: 'absolute', right: 16, bottom: 12, zIndex: 30, flexDirection: 'row', gap: 8, alignItems: 'center' },
-  roomTitle: { position: 'absolute', left: 0, right: 0, top: 8, alignItems: 'center', zIndex: 30 },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  card: { width: 340, maxWidth: '94%' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
-  big: { width: 92, height: 92 },
-  perk: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  perkIcon: { width: 40, height: 38 },
-  buyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 6 },
-  stamp: { width: 40, height: 39 },
-  msg: { marginVertical: 6, textAlign: 'center' },
+  roomTitle: { position: 'absolute', left: 0, right: 0, top: 12, alignItems: 'center', zIndex: 30 },
+  title: { fontFamily: 'PottedSerif', fontSize: 15, color: '#4a2a14', backgroundColor: '#fdf0d6', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 5, overflow: 'hidden' },
 });

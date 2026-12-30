@@ -14,7 +14,15 @@
         "foregroundImage": "./assets/icon/adaptive.png",
         "backgroundColor": "#f3e0b6"
       },
-      "package": "com.ishani.potted"
+      "package": "com.ishani.potted",
+      "versionCode": 1,
+      "permissions": [],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/icon/favicon.png"

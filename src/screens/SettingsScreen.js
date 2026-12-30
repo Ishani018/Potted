@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text, Image, ScrollView, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from '../components/Frame';
 import { useGame } from '../context/GameContext';
 import { MAP_BG, SET_UI } from '../engine/assets';
 import { getAudioPrefs, subscribeAudio, setMusicOn, setMusicVolume, setSfxOn, setSfxVolume } from '../engine/audio';
@@ -9,7 +10,7 @@ import { useLayout } from '../context/LayoutContext';
 // paintings and plants lives in the garden journal now.
 const CONFIRM_MS = 4000;   // how long "tap again to erase" stays armed
 const STEPS = 10;          // volume bar segments
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 const INK = '#4a2a10';
 
 const pic = (key, h) => ({ width: h * SET_UI[key].w / SET_UI[key].h, height: h });
@@ -37,7 +38,7 @@ function Button({ k, label, onPress, h = 38, dim }) {
 function Volume({ level, on, onChange }) {
   return (
     <View style={styles.volume}>
-      <TouchableOpacity activeOpacity={0.8} disabled={level <= 0} onPress={() => onChange((level - 1) / STEPS)} style={{ opacity: level <= 0 ? 0.4 : 1 }}>
+      <TouchableOpacity activeOpacity={0.8} hitSlop={10} disabled={level <= 0} onPress={() => onChange((level - 1) / STEPS)} style={{ opacity: level <= 0 ? 0.4 : 1 }}>
         <Image source={SET_UI.left.src} resizeMode="contain" style={pic('left', 30)} />
       </TouchableOpacity>
       <View style={styles.bar}>
@@ -45,7 +46,7 @@ function Volume({ level, on, onChange }) {
           <View key={i} style={[styles.seg, i < level && styles.segOn, !on && styles.segOff]} />
         ))}
       </View>
-      <TouchableOpacity activeOpacity={0.8} disabled={level >= STEPS} onPress={() => onChange((level + 1) / STEPS)} style={{ opacity: level >= STEPS ? 0.4 : 1 }}>
+      <TouchableOpacity activeOpacity={0.8} hitSlop={10} disabled={level >= STEPS} onPress={() => onChange((level + 1) / STEPS)} style={{ opacity: level >= STEPS ? 0.4 : 1 }}>
         <Image source={SET_UI.right.src} resizeMode="contain" style={pic('right', 30)} />
       </TouchableOpacity>
     </View>
@@ -85,6 +86,7 @@ export default function SettingsScreen({ navigation }) {
     clearTimeout(timer.current);
     setConfirming(false);
     dispatch({ type: 'RESET_GAME' });
+    dispatch({ type: 'TICK', now: Date.now(), seed: Math.random() });   // today's customers
     setErased(true);
     timer.current = setTimeout(() => setErased(false), 2500);
   };
@@ -98,7 +100,7 @@ export default function SettingsScreen({ navigation }) {
         <View style={[styles.board, { maxHeight: Math.max(260, (winH || 600) * 0.88) }]}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>Settings</Text>
-            <TouchableOpacity activeOpacity={0.8} onPress={() => navigation.goBack()} style={styles.close}>
+            <TouchableOpacity activeOpacity={0.8} hitSlop={12} onPress={() => navigation.goBack()} style={styles.close}>
               <Image source={SET_UI.close.src} resizeMode="contain" style={pic('close', 36)} />
             </TouchableOpacity>
           </View>
@@ -133,17 +135,17 @@ const styles = StyleSheet.create({
   center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   board: { width: '88%', maxWidth: 460, backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12 },
   titleRow: { alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  title: { fontFamily: SERIF, fontSize: 26, color: INK, fontWeight: 'bold' },
+  title: { fontFamily: SERIF, fontSize: 24.5, color: INK },
   close: { position: 'absolute', right: -4, top: -2 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  label: { fontFamily: SERIF, fontSize: 17, color: INK },
+  label: { fontFamily: SERIF, fontSize: 16.5, color: INK },
   volume: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bar: { flexDirection: 'row', gap: 3 },
-  seg: { width: 10, height: 18, borderRadius: 3, backgroundColor: '#d9c08a', borderWidth: 1, borderColor: '#8a5a2a' },
+  seg: { width: 10, height: 18, borderRadius: 3, backgroundColor: '#dfd0b2', borderWidth: 1, borderColor: '#8a5a2a' },
   segOn: { backgroundColor: '#6a8f4a', borderColor: '#3c5a28' },
   segOff: { opacity: 0.4 },
   rule: { height: 3, backgroundColor: '#d2b27a', borderRadius: 2 },
-  btnText: { fontFamily: SERIF, fontSize: 16, color: INK, fontWeight: 'bold' },
+  btnText: { fontFamily: SERIF, fontSize: 15, color: INK },
   warn: { fontFamily: SERIF, fontSize: 13, color: '#7a5030', marginTop: -6 },
-  foot: { fontFamily: SERIF, fontSize: 12, color: '#7a5030', textAlign: 'center' },
+  foot: { fontFamily: SERIF, fontSize: 12.5, color: '#7a5030', textAlign: 'center' },
 });

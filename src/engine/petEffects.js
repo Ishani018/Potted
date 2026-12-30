@@ -1,7 +1,10 @@
+import { gardensOf, GARDEN_GIFT } from './gardens';
+import { cosyGrowth } from './house';
 import { PETS, PEST_CONFIG, FED_BOOST } from '../constants/gameData';
+import { isOut } from './adventures';
 
 // Combines the effects of every placed pet. A pet counts only while it's placed
-// in a room (petPlacements[key] is a room number), not when tucked away.
+// in a room (petPlacements[key] is a room number), not when it stays at home.
 
 const ROOM_DEFAULTS = {
   pestChance: 1, cooldownMult: 1, wiltMult: 1, pestRewardMult: 1, hangingCoinMult: 1,
@@ -37,17 +40,17 @@ export function placedPets(player, now = Date.now()) {
   const placements = player.petPlacements ?? {};
   return (player.ownedPets ?? [])
     // a pet that is out on an adventure isn't home to help
-    .filter((k) => placements[k] != null && PETS[k] && !player.adventures?.[k])
+    .filter((k) => placements[k] != null && PETS[k] && !isOut(player, k))
     // 'all' = the pet appears (and helps) in every room
     .flatMap((k) => {
       const effect = isFed(player, k, now) ? boostEffect(PETS[k].effect ?? {}) : (PETS[k].effect ?? {});
-      return (placements[k] === 'all' ? [1, 2, 3] : [placements[k]]).map((room) => ({ key: k, room, effect }));
+      return (placements[k] === 'all' ? gardensOf(player) : [placements[k]]).map((room) => ({ key: k, room, effect }));
     });
 }
 
-// { [room]: effects } for rooms 1–3, defaults where no pet helps.
+// { [room]: effects } for every garden, defaults where no pet helps.
 export function roomPetEffects(player, now) {
-  const out = { 1: { ...ROOM_DEFAULTS }, 2: { ...ROOM_DEFAULTS }, 3: { ...ROOM_DEFAULTS } };
+  const out = Object.fromEntries([1, 2, 3, 4, 5, 6].map((r) => [r, { ...ROOM_DEFAULTS }]));
   const apply = (room, block) => {
     for (const [k, v] of Object.entries(block)) {
       out[room][k] = ADDITIVE.includes(k) ? Math.min(0.9, out[room][k] + v) : out[room][k] * v;
@@ -55,6 +58,13 @@ export function roomPetEffects(player, now) {
   };
   for (const { room, effect } of placedPets(player, now)) {
     if (effect.room && out[room]) apply(room, effect.room);
+  }
+  // a cosy home helps its gardens along, a sunroom flat grows everything quicker, and however many helpers there are, growing never gets faster than this
+  const cosy = cosyGrowth(player);
+  for (const r of Object.keys(out)) {
+    out[r].cooldownMult = Math.max(0.55, out[r].cooldownMult * (cosy[r] ?? 1) * (GARDEN_GIFT[r]?.grow ?? 1));
+    out[r].harvestLuck = Math.min(0.4, out[r].harvestLuck);
+    out[r].pestChance = Math.max(0.2, out[r].pestChance);
   }
   return out;
 }
@@ -69,7 +79,7 @@ export function globalPetEffects(player, now) {
     seen.add(key);
     bouquetMult *= effect.global?.bouquetMult ?? 1;
   }
-  return { bouquetMult };
+  return { bouquetMult: Math.min(1.35, bouquetMult) };
 }
 
 // Coins for shooing a bug in `room`.
@@ -77,8 +87,4 @@ export function pestRewardFor(player, room) {
   return Math.round(PEST_CONFIG.reward * (roomPetEffects(player)[room]?.pestRewardMult ?? 1));
 }
 
-// Local calendar day, for once-a-day gifts.
-export function dayKey(now) {
-  const d = new Date(now);
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-}
+export { dayKey } from './clock';

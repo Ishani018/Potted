@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
+import { View, TouchableOpacity } from './Frame';
 import { BOOK_MEDAL, BOOK_XP } from '../engine/assets';
 import { useGame } from '../context/GameContext';
 import { PixelText, COLORS } from './Pixel';

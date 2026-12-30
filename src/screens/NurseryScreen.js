@@ -1,18 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import PlateImage from '../components/PlateImage';
-import { View, Text, Image, ScrollView, Animated, PanResponder, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import PaintedButton from '../components/PaintedButton';
+import { Text, Image, ScrollView, Animated, Easing, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from '../components/Frame';
+import { stagePan } from '../engine/stage';
 import { useGame } from '../context/GameContext';
 import { playSfx } from '../engine/audio';
-import { SHOP_BTN, SFX, NURSERY_BG, SEED_ICONS, SEED_IMAGES, UI_IMAGES, PPOT_META, PPOT_IDS, PPLANT_IMAGES, HPOT_META, HPOT_ORDER, CAN_IMAGES, SET_UI } from '../engine/assets';
+import { SFX, NURSERY_BG, SEED_ICONS, SEED_IMAGES, UI_IMAGES, PPOT_META, HPOT_META, CAN_IMAGES, SET_UI, SOFT_SHADOW } from '../engine/assets';
 import { POTTED_FLOWERS, HANGING_PLANTS, seedType, FLOWER_GROWTH, formatDuration, HPOT_INFO, PPOT_PRICE, PPOT_NAME, CAN_INFO } from '../constants/gameData';
 import InventoryOverlay from '../components/InventoryOverlay';
+import CoinHUD from '../components/CoinHUD';
 import ScreenHud from '../components/ScreenHud';
 import { useNotice } from '../components/PurchaseNotice';
 import PottedArt, { pottedLayout } from '../components/PottedArt';
 import { itemText } from '../constants/shopText';
 
-// The nursery: seeds on the big left shelves, pots on the right shelves and hooks, the red watering can on the floor.
-// Drag anything to the counter, then tap the register to pay for it all.
+// The nursery: an empty shop (the background) with everything for sale standing on its shelves as separate objects.
+// Clay and wood, painted and glazed pots on the left, hanging pots on the rail, seed bags in the cubbies.
+// Drag anything to the counter to buy it, drag it off again to put it back, and tap the register to pay.
+// A tap shows what a thing is.
 
 // All buyable seeds keyed by flowerKey → { name, price }.
 const SEED_INFO = {};
@@ -23,59 +28,30 @@ const SEED_INFO = {};
 // The shop picture is 1672x941; every position below is in its own pixels. A spot is where an item's feet rest.
 const IMG_W = 1672;
 const IMG_H = 941;
-const SERIF = Platform.select({ web: "'Almendra', Georgia, serif", default: 'Almendra' });
+const SERIF = Platform.select({ web: 'PottedSerif', default: 'PottedSerif' });
 const SEED_ORDER = ['daisy', 'snapdragon', 'poppy', 'marigold', 'peony', 'hydrenga', 'rose', 'stringofpearls', 'Philodendron', 'jasmine', 'petunia', 'Bougainvillea'];
-// The shop picture has everything painted in. Each painted bag, pot and hanging pot gets an invisible handle laid over it;
-// when it is bought, a copy of the picture without it ("bare") is shown through that spot, so the spot looks empty.
-// Nine bags are painted on the counter (their flowers are our seeds'); the other three seeds are sold from the POTS panel.
-const COUNTER_SEEDS = ['daisy', 'marigold', 'rose', 'hydrenga', 'jasmine', 'peony', 'poppy', 'petunia', 'snapdragon'];
-const EXTRA_SEEDS = SEED_ORDER.filter((kk) => !COUNTER_SEEDS.includes(kk));
-const SEED_BOX = (n) => { const cx = 263 + [0, 126, 248, 374, 500, 623, 748, 874, 1000][n]; return [cx - 62, 752, cx + 62, 868]; };   // the seed bags are drawn here (the picture's own bags were painted out)
-const POT_SLOTS = [
-  { id: 'p:2', box: [325, 200, 405, 266] },
-  { id: 'p:6', box: [420, 205, 512, 267] },
-  { id: 'p:7', box: [530, 200, 612, 265] },
-  { id: 'p:3', box: [633, 202, 710, 265] },
-  { id: 'p:4', box: [732, 198, 800, 267] },
-  { id: 'p:8', box: [326, 312, 420, 385] },
-  { id: 'p:16', box: [435, 322, 522, 385] },
-  { id: 'p:11', box: [535, 318, 612, 385] },
-  { id: 'p:5', box: [635, 316, 710, 385] },
-  { id: 'p:13', box: [733, 318, 808, 385] },
-  { id: 'p:12', box: [330, 428, 415, 500] },
-  { id: 'p:14', box: [430, 435, 507, 497] },
-  { id: 'p:15', box: [520, 432, 620, 503] },
-  { id: 'p:10', box: [630, 428, 717, 500] },
-  { id: 'p:18', box: [732, 428, 812, 503] },
-  { id: 'p:23', box: [322, 548, 428, 625] },
-  { id: 'p:24', box: [435, 543, 510, 627] },
-  { id: 'p:17', box: [524, 551, 612, 622] },
-  { id: 'p:21', box: [633, 546, 715, 621] },
-  { id: 'p:22', box: [735, 548, 815, 625] },
-  { id: 'p:19', box: [905, 388, 985, 450] },
-  { id: 'p:9', box: [1000, 382, 1080, 450] },
-  { id: 'p:31', box: [1098, 385, 1180, 450] },
-  { id: 'p:28', box: [1195, 385, 1275, 450] },
-  { id: 'p:29', box: [908, 495, 982, 550] },
-  { id: 'p:35', box: [1000, 490, 1072, 550] },
-  { id: 'p:26', box: [1085, 485, 1185, 552] },
-  { id: 'p:25', box: [1190, 487, 1272, 550] },
-  { id: 'p:32', box: [900, 578, 998, 650] },
-  { id: 'p:30', box: [1003, 583, 1078, 650] },
-  { id: 'p:27', box: [1092, 583, 1175, 648] },
-  { id: 'p:34', box: [1188, 584, 1268, 645] },
+// What stands where. Each row is a shelf: y is where feet rest, x0..x1 its inside width, h the tallest thing that fits.
+const SHELVES = [
+  { y: 289, x0: 322, x1: 782, w: 70, h: 84, ids: ['p:13', 'p:16', 'p:15', 'p:20', 'p:1', 'p:26'] },   // clay, wicker and wood
+  { y: 403, x0: 322, x1: 782, w: 70, h: 84, ids: ['p:5', 'p:8', 'p:10', 'p:22', 'p:17', 'p:30'] },    // painted
+  { y: 517, x0: 322, x1: 782, w: 70, h: 84, ids: ['p:11', 'p:14', 'p:18', 'p:3', 'p:29', 'p:25'] },   // glazed
+  { y: 190, x0: 858, x1: 1292, w: 68, h: 158, hanging: true, ids: ['h:macramethin', 'h:terracotta', 'h:basket', 'h:chain', 'h:bowl', 'h:barrel'] },
+  { y: 463, x0: 858, x1: 1292, w: 88, h: 76, ids: SEED_ORDER.slice(0, 4).map((x) => 's:' + x) },
+  { y: 558, x0: 858, x1: 1292, w: 88, h: 76, ids: SEED_ORDER.slice(4, 8).map((x) => 's:' + x) },
+  { y: 648, x0: 858, x1: 1292, w: 88, h: 74, ids: SEED_ORDER.slice(8).map((x) => 's:' + x) },
 ];
-const HANG_SLOTS = [
-  { id: 'h:macramethin', box: [898, 238, 992, 350] },
-  { id: 'h:terracotta', box: [990, 236, 1082, 352] },
-  { id: 'h:basket', box: [1080, 236, 1175, 352] },
-  { id: 'h:chain', box: [1170, 236, 1268, 344] },
-];
-const CAN_SPOT = [1318, 700];
 const BAG = { w: 106, h: 97 };
-const REGISTER = { x0: 1360, y0: 690, x1: 1610, y1: 890 };
-const LCD = { x: 1488, y: 755 };
-const MAX_BASKET = 12;
+const STOCK = SHELVES.flatMap((sh) => sh.ids.map((id, i) => {
+  const d = describe(id), fit = Math.min(sh.w / d.w, sh.h / d.h);
+  return { id, at: [sh.x0 + (sh.x1 - sh.x0) * (i + 0.5) / sh.ids.length, sh.y], it: { ...d, w: d.w * fit, h: d.h * fit, hanging: !!sh.hanging } };
+}));
+const CAN_SPOT = [662, 649];
+const REGISTER = { x0: 1346, y0: 652, x1: 1578, y1: 878 };
+const LCD = { x: 1462, y: 707 };
+const MAX_BASKET = 10;
+// The cloth on the counter, where the things you want stand in a row. Anything dropped below its top edge counts.
+const CLOTH = { x0: 300, x1: 1196, y: 862, top: 700 };
+const spotOn = (i) => [CLOTH.x0 + 48 + i * ((CLOTH.x1 - CLOTH.x0 - 96) / (MAX_BASKET - 1)), CLOTH.y];
 
 // what an item id means: 's:daisy' seed, 'p:12' shelf pot, 'h:chain' hanging pot, 'c:red' can
 function describe(id) {
@@ -83,20 +59,22 @@ function describe(id) {
   if (kind === 's') return { name: SEED_INFO[key].name, price: SEED_INFO[key].price, src: SEED_IMAGES[key], icon: SEED_ICONS[key], w: BAG.w, h: BAG.h };
   if (kind === 'p') { const m = PPOT_META[key]; return { name: PPOT_NAME[key], price: PPOT_PRICE[key], src: m.src, w: 80, h: 80 * m.h / m.w }; }
   if (kind === 'h') { const m = HPOT_META[key]; return { name: HPOT_INFO[key].name, price: HPOT_INFO[key].price, src: m.src, w: 60, h: 60 * m.h / m.w }; }
-  return { name: 'The red watering can', price: CAN_INFO.red.price, src: CAN_IMAGES.red.up.src, w: 105, h: 94 };
+  return { name: 'The red watering can', price: CAN_INFO.red.price, src: CAN_IMAGES.red.up.src, w: 100, h: 78 };
 }
 
 // One thing you can pick up and drag (on a shelf or on the counter). at = feet position; k = screen px per picture px.
-function DragItem({ it, at, k, onDrop, onTap, z, mul = 1, ghost = false }) {
+function DragItem({ it, at, k, onDrop, onTap, z }) {
   const [pos, setPos] = useState(null);
+  const hop = useRef(new Animated.Value(0)).current;
+  const jump = () => { hop.setValue(0); Animated.timing(hop, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(); };
   const start = React.useRef([0, 0]);
   const live = React.useRef({ at, k, onDrop, onTap });
   live.current = { at, k, onDrop, onTap };
-  const pan = React.useRef(PanResponder.create({
+  const pan = React.useRef(stagePan({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
     onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: () => { start.current = [live.current.at[0], live.current.at[1]]; },
+    onPanResponderGrant: () => { jump(); start.current = [live.current.at[0], live.current.at[1]]; },
     onPanResponderMove: (_, g) => setPos([start.current[0] + g.dx / live.current.k, start.current[1] + g.dy / live.current.k]),
     onPanResponderRelease: (_, g) => {
       const moved = Math.abs(g.dx) + Math.abs(g.dy) > 6;
@@ -107,29 +85,25 @@ function DragItem({ it, at, k, onDrop, onTap, z, mul = 1, ghost = false }) {
     onPanResponderTerminate: () => setPos(null),
   })).current;
   const [x, y] = pos ?? at;
-  const w = it.w * k * mul, h = it.h * k * mul;
+  const w = it.w * k, h = it.h * k;
   // a hanging pot hangs by its top, the rest stand on their feet
   const top = it.hanging && !pos ? y * k : y * k - h;
   return (
     <View {...pan.panHandlers} style={{ position: 'absolute', left: x * k - w / 2, top, width: w, height: h, zIndex: pos ? 500 : z }}>
-      {it.seedling
-        ? null
-        : <Image source={it.src} pointerEvents="none" style={{ width: w, height: h, opacity: ghost && !pos ? 0 : 1 }} resizeMode="contain" />}
+      {!pos && <Image source={SOFT_SHADOW} pointerEvents="none" resizeMode="stretch" style={{ position: 'absolute', left: w * (it.hanging ? 0.04 : -0.06), top: it.hanging ? h * 0.46 : h * 0.06, width: w * 1.2, height: it.hanging ? h * 0.56 : h * 1.02, opacity: it.hanging ? 0.6 : 1 }} />}
+      <Animated.View pointerEvents="none" style={{
+        width: w, height: h, transformOrigin: it.hanging ? 'top' : 'bottom',
+        transform: it.hanging
+          ? [{ rotate: hop.interpolate({ inputRange: [0, 0.25, 0.55, 0.8, 1], outputRange: ['0deg', '7deg', '-5deg', '2deg', '0deg'] }) }]
+          : [{ translateY: hop.interpolate({ inputRange: [0, 0.35, 0.7, 0.85, 1], outputRange: [0, -h * 0.12, 0, -h * 0.03, 0] }) }, { rotate: hop.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: ['0deg', '-4deg', '3deg', '0deg'] }) }, { scale: pos ? 1.12 : 1 }],
+      }}>
+        <Image source={it.src} style={{ width: w, height: h }} resizeMode="contain" />
+      </Animated.View>
     </View>
   );
 }
 
-// A button drawn with the UI sheet's blank plate and a label on top.
-function PlateBtn({ tone = 'btnCream', label, onPress, w = 150, h = 40, style, color = '#4a2a10', fs = 15 }) {
-  return (
-    <TouchableOpacity activeOpacity={0.8} onPress={() => { playSfx(SFX.tap, 0.8); onPress && onPress(); }} style={[{ width: w, height: h }, style]}>
-      <PlateImage w={w} h={h} />
-      <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
-        <Text numberOfLines={1} style={{ fontFamily: SERIF, fontSize: fs, color, fontWeight: 'bold' }}>{label}</Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
+const PlateBtn = ({ tone, icon, label, onPress, w = 150, h = 40, style, fs = 14, disabled }) => <PaintedButton tone={tone || 'btnGreen'} icon={icon} label={label} disabled={disabled} onPress={() => { playSfx(SFX.tap, 0.8); onPress && onPress(); }} h={h} fontSize={fs} style={[{ width: w }, style]} />;
 
 export default function NurseryScreen({ navigation }) {
   const { state, dispatch } = useGame();
@@ -139,8 +113,6 @@ export default function NurseryScreen({ navigation }) {
   const [invOpen, setInvOpen] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [basket, setBasket] = useState([]);                 // item ids in the cart
-  const [potPage, setPotPage] = useState(0);
-  const [hookPage, setHookPage] = useState(0);
   const [detail, setDetail] = useState(null);   // the item whose card is open
   const [receipt, setReceipt] = useState(null);   // the order summary shown after paying
   const bounce = useRef(new Animated.Value(0)).current;
@@ -153,9 +125,11 @@ export default function NurseryScreen({ navigation }) {
     return () => loop.stop();
   }, [bounce]);
   const [cartOpen, setCartOpen] = useState(false);  // the cart (same card, with a Pay button)
-  const [panel, setPanel] = useState(false);   // the POTS panel
   const sw = box.w;
-  const k = sw / IMG_W;
+  // the picture covers the screen at one scale and rests on its bottom edge, so the counter and register always show;
+  // everything painted in it is laid over it in the same frame
+  const k = Math.max(sw / IMG_W, box.h / IMG_H);
+  const scene = { position: 'absolute', left: (sw - IMG_W * k) / 2, top: box.h - IMG_H * k, width: IMG_W * k, height: IMG_H * k };
 
   const INVENTORY_CAP = 35;
   const free = INVENTORY_CAP - (state.inventory?.length ?? 0);
@@ -166,18 +140,17 @@ export default function NurseryScreen({ navigation }) {
 
   const addToCart = (id) => {
     const d = describe(id);
-    if (basket.includes(id)) { notify({ icon: d.src, title: d.name, subtitle: 'Already in your cart.' }); return; }
+    if (basket.includes(id) && !id.startsWith('s:')) return;
     if (owns(id)) { notify({ icon: d.src, title: d.name, subtitle: 'You already have this one.' }); return; }
     const seeds = basket.filter((b) => b.startsWith('s:')).length + (id.startsWith('s:') ? 1 : 0);
     if (seeds > free) { notify({ icon: UI_IMAGES.inventorybtn, title: 'Bag is full', subtitle: 'Plant some seeds to make room.' }); return; }
-    if (basket.length >= MAX_BASKET) { notify({ title: 'Your cart is full', subtitle: 'Pay for these first.' }); return; }
+    if (basket.length >= MAX_BASKET) { notify({ title: 'The counter is full', subtitle: 'Pay for these first.' }); return; }
     setBasket((b) => [...b, id]);
     playSfx(SFX.add, 0.9);
-    notify({ icon: d.icon || d.src, title: `Added ${d.name}`, subtitle: `${d.price} coins. Tap the cart to pay.` });
   };
 
   const checkout = () => {
-    if (basket.length === 0) { notify({ icon: UI_IMAGES.goldcoins, title: 'Your cart is empty', subtitle: 'Tap a bag or a pot to add it.' }); return; }
+    if (basket.length === 0) { notify({ icon: UI_IMAGES.goldcoins, title: 'The counter is empty', subtitle: 'Drag a pot or a seed bag onto it.' }); return; }
     if (coins < total) { playSfx(SFX.nope, 0.8); notify({ icon: UI_IMAGES.goldcoins, title: 'Not enough coins', subtitle: `You need ${total - coins} more for these.` }); return; }
     basket.forEach((id) => {
       const [kind, key] = id.split(':');
@@ -197,90 +170,52 @@ export default function NurseryScreen({ navigation }) {
     setBasket([]);
   };
 
-  const boxItem = (id, box, extra = {}) => ({ id, box, at: [(box[0] + box[2]) / 2, box[3]], ...extra });
-  const onShelf = [
-    ...COUNTER_SEEDS.map((kk, n) => boxItem('s:' + kk, SEED_BOX(n))),
-    ...POT_SLOTS.map((sl) => boxItem(sl.id, sl.box)),
-    ...HANG_SLOTS.map((sl) => boxItem(sl.id, sl.box)),
-  ];
+  // a pot you own or have in your cart has left the shelf; seed bags are always restocked
+  const onShelf = STOCK.filter(({ id }) => id.startsWith('s:') || !(owns(id) || basket.includes(id)));
   const showCan = !(ownedCans.includes('red') || basket.includes('c:red'));
-  // the POTS panel also sells everything (and the seeds that are not on the counter)
-  const addToCounter = (id) => { setPanel(false); setDetail(id); };
-
-  const arrow = (key, x, y, on, label) => (
-    <TouchableOpacity activeOpacity={0.8} onPress={on} style={{ position: 'absolute', left: (x - 22) * k, top: (y - 22) * k, zIndex: 12 }}>
-      <Image source={SET_UI[key].src} resizeMode="contain" style={{ width: 44 * k * 1.1, height: 44 * k * 1.1 * SET_UI[key].h / SET_UI[key].w }} />
-    </TouchableOpacity>
-  );
 
   return (
     <View style={styles.root} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      <Image source={NURSERY_BG} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="stretch" />
-
       {sw > 0 && (
-        <>
-          {onShelf.map(({ id, at, box: [bx0, by0, bx1, by1] }) => {
-            const d = { ...describe(id), w: bx1 - bx0, h: by1 - by0 };
-            return (
-              <React.Fragment key={id}>
-                <DragItem it={d} ghost={!id.startsWith('s:')} at={at} k={k} z={6} onDrop={() => setDetail(id)} onTap={() => setDetail(id)} />
-              </React.Fragment>
-            );
-          })}
+        <View style={scene}>
+          <Image source={NURSERY_BG} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} resizeMode="stretch" />
+          {onShelf.map(({ id, at, it }) => (
+            <DragItem key={id} it={it} at={at} k={k} z={6} onDrop={(p) => { if (p[1] > CLOTH.top) addToCart(id); }} onTap={() => setDetail(id)} />
+          ))}
 
           {showCan && (
             <DragItem it={describe('c:red')} at={CAN_SPOT} k={k} z={6}
-              onDrop={() => setDetail('c:red')} onTap={() => setDetail('c:red')} />
+              onDrop={(p) => { if (p[1] > CLOTH.top) addToCart('c:red'); }} onTap={() => setDetail('c:red')} />
           )}
 
           {/* the register: its screen shows the total; tap it to check out */}
           <TouchableOpacity activeOpacity={0.85} onPress={() => setCartOpen(true)}
             style={{ position: 'absolute', left: REGISTER.x0 * k, top: REGISTER.y0 * k, width: (REGISTER.x1 - REGISTER.x0) * k, height: (REGISTER.y1 - REGISTER.y0) * k, zIndex: 9 }} />
           <View pointerEvents="none" style={{ position: 'absolute', left: (LCD.x - 60) * k, top: LCD.y * k - 12 * k, width: 120 * k, alignItems: 'center', zIndex: 10 }}>
-            <Text style={{ fontFamily: SERIF, fontSize: 22 * k, color: '#9cff9c', fontWeight: 'bold' }}>{total}</Text>
+            <Text style={{ fontFamily: SERIF, fontSize: 19.5 * k, color: '#ffe7a8' }}>{total}</Text>
           </View>
-        </>
+
+          {/* what you want stands on the counter cloth; drag a thing off the counter to put it back */}
+          {basket.map((id, i) => {
+            const d = describe(id), fit = Math.min(88 / d.w, 112 / d.h);
+            return (
+              <DragItem key={id + i} it={{ ...d, w: d.w * fit, h: d.h * fit }} at={spotOn(i)} k={k} z={20}
+                onDrop={(p) => { if (p[1] < CLOTH.top) { playSfx(SFX.pop, 0.8); setBasket((q) => q.filter((_, j) => j !== i)); } }} onTap={() => setDetail(id)} />
+            );
+          })}
+          {basket.length > 0 && (
+            <Animated.View style={{ position: 'absolute', left: (LCD.x - 90) * k, width: 180 * k, top: (REGISTER.y0 - 62) * k, alignItems: 'center', zIndex: 60, transform: [{ translateY: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, -5 * k] }) }] }}>
+              <PlateBtn tone="btnGreen" label={`Pay ${total}`} w={Math.max(92, 170 * k)} h={Math.max(34, 56 * k)} onPress={() => setCartOpen(true)} />
+            </Animated.View>
+          )}
+        </View>
       )}
 
       <ScreenHud
         sw={sw} sh={box.h}
-        onSettings={() => navigation.navigate('Settings')}
         onMap={() => navigation.navigate('Map')}
         onInventory={() => setInvOpen(true)}
-        onBook={() => navigation.navigate('FlowerBook')}
       />
-
-      <PlateBtn label="Pots & Cans" onPress={() => setPanel(true)} w={124} h={38} fs={14} style={{ position: 'absolute', left: 12, bottom: 94, zIndex: 60 }} />
-      {panel && (
-        <TouchableOpacity activeOpacity={1} style={styles.panelWrap} onPress={() => setPanel(false)}>
-          <TouchableOpacity activeOpacity={1} style={styles.panel}>
-            <Text style={styles.panelTitle}>Pots & watering cans</Text>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.panelGrid}>
-              {[...PPOT_IDS.map((p) => 'p:' + p), ...HPOT_ORDER.map((h) => 'h:' + h), 'c:red', ...EXTRA_SEEDS.map((x) => 's:' + x)].map((id) => {
-                const d = describe(id), [kind, key] = id.split(':');
-                const have = kind === 's' ? false : kind === 'p' ? ownedPPots.includes(Number(key)) : kind === 'h' ? ownedHPots.includes(key) : ownedCans.includes(key);
-                return (
-                  <TouchableOpacity key={id} activeOpacity={0.8} disabled={have || basket.includes(id)} onPress={() => addToCounter(id)} style={[styles.tile, (have || basket.includes(id)) && { opacity: 0.4 }]}>
-                    <Image source={d.src} resizeMode="contain" style={{ width: 52, height: 48 }} />
-                    <Text style={styles.tileTxt}>{have ? 'owned' : d.price === 0 ? 'free' : d.price}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-            <Text style={styles.panelHint}>Tap one to add it to your cart.</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      )}
-
-      {sw > 0 && basket.length > 0 && (
-        <TouchableOpacity activeOpacity={0.85} onPress={() => setCartOpen(true)}
-          style={{ position: 'absolute', left: 1255 * k, top: 665 * k, zIndex: 60, alignItems: 'center' }}>
-          <Animated.View style={{ transform: [{ translateX: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, 14 * k] }) }] }}>
-            <Image source={SET_UI.right.src} resizeMode="contain" style={{ width: 70 * k, height: 70 * k * SET_UI.right.h / SET_UI.right.w }} />
-          </Animated.View>
-          <Text style={[styles.cartCount, { fontSize: 16 * k }]}>{basket.length} in cart</Text>
-        </TouchableOpacity>
-      )}
 
       {detail && (() => {
         const d = describe(detail);
@@ -303,7 +238,7 @@ export default function NurseryScreen({ navigation }) {
                     <Image source={UI_IMAGES.goldcoins} resizeMode="contain" style={{ width: 26, height: 26 }} />
                     <Text style={styles.priceTxt}>{d.price === 0 ? 'Free' : d.price}</Text>
                     {have && <Text style={styles.statusTag}>Owned</Text>}
-                    {!have && inCart && <Text style={styles.statusTag}>In cart</Text>}
+                    {!have && inCart && <Text style={styles.statusTag}>On the counter</Text>}
                   </View>
                   <Text style={styles.descTxt}>{desc}</Text>
                   {lines.map(([k, v]) => (
@@ -311,14 +246,7 @@ export default function NurseryScreen({ navigation }) {
                   ))}
                 </View>
               </View>
-              <View style={[styles.cartBtns, { marginTop: 10 }]}>
-                <TouchableOpacity activeOpacity={0.8} disabled={have || inCart} onPress={() => { addToCart(detail); setDetail(null); }} style={{ opacity: have || inCart ? 0.45 : 1 }}>
-                  <Image source={SHOP_BTN.add} resizeMode="contain" style={{ width: AW, height: AH }} />
-                </TouchableOpacity>
-                <TouchableOpacity activeOpacity={0.8} onPress={() => { setDetail(null); setCartOpen(true); }}>
-                  <Image source={SHOP_BTN.cashier} resizeMode="contain" style={{ width: CW, height: CH }} />
-                </TouchableOpacity>
-              </View>
+              <Text style={[styles.panelHint, { fontSize: 13.5, marginTop: 10 }]}>{have ? 'You already have this one.' : inCart && !detail.startsWith('s:') ? 'It is on the counter.' : 'Drag it to the counter to buy it.'}</Text>
             </TouchableOpacity>
           </TouchableOpacity>
         );
@@ -334,14 +262,14 @@ export default function NurseryScreen({ navigation }) {
             <TouchableOpacity activeOpacity={1} style={[styles.panel, { width: '46%' }]}>
               <Text style={styles.panelTitle}>{paid ? 'Thank you!' : 'Order summary'}</Text>
               <ScrollView style={{ maxHeight: 220 }} showsVerticalScrollIndicator={false}>
-                {lines.length === 0 && <Text style={styles.panelHint}>Your cart is empty. Tap a bag or a pot to add it.</Text>}
-                {lines.map((l) => (
-                  <View key={l.id} style={styles.recRow}>
+                {lines.length === 0 && <Text style={styles.panelHint}>Nothing on the counter yet. Drag a pot or a seed bag onto it.</Text>}
+                {lines.map((l, n) => (
+                  <View key={l.id + n} style={styles.recRow}>
                     <Image source={l.src} resizeMode="contain" style={{ width: 38, height: 38 }} />
                     <Text style={styles.recName} numberOfLines={1}>{l.name}{l.qty > 1 ? ` x${l.qty}` : ''}</Text>
                     <Text style={styles.recPrice}>{l.price * l.qty}</Text>
                     {!paid && (
-                      <TouchableOpacity onPress={() => setBasket((b) => b.filter((x) => x !== l.id))} style={styles.recX}><Text style={styles.recXTxt}>x</Text></TouchableOpacity>
+                      <TouchableOpacity onPress={() => setBasket((b) => { const i = b.indexOf(l.id); return b.filter((_, j) => j !== i); })} style={styles.recX}><Text style={styles.recXTxt}>x</Text></TouchableOpacity>
                     )}
                   </View>
                 ))}
@@ -354,7 +282,7 @@ export default function NurseryScreen({ navigation }) {
               ) : (
                 <View style={styles.cartBtns}>
                   <PlateBtn label="Keep shopping" onPress={close} w={160} h={42} />
-                  <PlateBtn tone={lines.length ? 'btnGreen' : 'btnCream'} label={`Pay ${sum}`} onPress={checkout} w={140} h={42} color={lines.length ? '#4a2a10' : '#8a7a60'} />
+                  <PlateBtn tone={lines.length ? 'btnGreen' : 'btnCream'} label={coins < sum ? `${sum - coins} more to go` : `Pay ${sum}`} disabled={!lines.length || coins < sum} onPress={checkout} w={140} h={42} color={lines.length ? '#4a2a10' : '#8a7a60'} />
                 </View>
               )}
             </TouchableOpacity>
@@ -362,10 +290,7 @@ export default function NurseryScreen({ navigation }) {
         );
       })()}
 
-      <View style={styles.coinBox}>
-        <Image source={UI_IMAGES.goldcoins} style={styles.coinIcon} resizeMode="contain" />
-        <Text style={styles.coinText}>{coins}</Text>
-      </View>
+      <CoinHUD />
 
       {notice}
       {invOpen && <InventoryOverlay onClose={() => setInvOpen(false)} onPick={() => setInvOpen(false)} />}
@@ -382,38 +307,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 3, width: 96, marginLeft: 'auto', marginRight: 'auto',
   },
   coinIcon: { width: 22, height: 22 },
-  coinText: { fontFamily: SERIF, fontSize: 18, color: '#4a2a10', fontWeight: 'bold' },
+  coinText: { fontFamily: SERIF, fontSize: 17, color: '#4a2a10' },
   priceChip: { backgroundColor: 'rgba(243,224,182,0.95)', borderWidth: 1.5, borderColor: '#8a5a2a', borderRadius: 8, paddingHorizontal: 4, paddingVertical: 0 },
-  priceText: { userSelect: 'none', fontFamily: SERIF, fontSize: 10, color: '#4a2a10', fontWeight: 'bold' },
+  priceText: { userSelect: 'none', fontFamily: SERIF, fontSize: 11.5, color: '#4a2a10' },
   pageChip: { position: 'absolute', alignItems: 'center', backgroundColor: 'rgba(243,224,182,0.95)', borderWidth: 2, borderColor: '#8a5a2a', borderRadius: 9, zIndex: 12 },
-  layoutTxt: { fontFamily: SERIF, fontSize: 14, color: '#fff3d0', fontWeight: 'bold' },
+  layoutTxt: { fontFamily: SERIF, fontSize: 13, color: '#fff3d0' },
   potsBtn: { position: 'absolute', left: 14, bottom: 64, zIndex: 60, backgroundColor: '#8a5a2a', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 },
   panelWrap: { ...StyleSheet.absoluteFillObject, zIndex: 300, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
   panel: { width: '78%', maxHeight: '82%', backgroundColor: '#f3e0b6', borderWidth: 4, borderColor: '#8a5a2a', borderRadius: 18, padding: 12 },
-  panelTitle: { fontFamily: SERIF, fontSize: 22, color: '#4a2a10', fontWeight: 'bold', textAlign: 'center', marginBottom: 6 },
+  panelTitle: { fontFamily: SERIF, fontSize: 20.5, color: '#4a2a10', textAlign: 'center', marginBottom: 6 },
   panelGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
-  tile: { width: 66, alignItems: 'center', backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', borderRadius: 10, paddingVertical: 4 },
-  tileTxt: { fontFamily: SERIF, fontSize: 12, color: '#4a2a10', fontWeight: 'bold' },
-  cartCount: { fontFamily: SERIF, color: '#fff3d0', fontWeight: 'bold', textShadowColor: '#4a2a10', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  tile: { width: 66, alignItems: 'center', backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', borderRadius: 10, paddingVertical: 4 },
+  tileTxt: { fontFamily: SERIF, fontSize: 11.5, color: '#4a2a10' },
+  cartCount: { fontFamily: SERIF, color: '#fff3d0', textShadowColor: '#4a2a10', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   cartBtn: { position: 'absolute', right: 14, bottom: 10, zIndex: 60, backgroundColor: '#8a5a2a', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 5 },
   favBtn: { position: 'absolute', right: 12, top: 10, zIndex: 5 },
-  detailPic: { width: 140, height: 130, borderRadius: 14, backgroundColor: '#e8cf9a', borderWidth: 2, borderColor: '#b98a4e', alignItems: 'center', justifyContent: 'center' },
+  detailPic: { width: 140, height: 130, borderRadius: 14, backgroundColor: '#efe2ca', borderWidth: 2, borderColor: '#cbb08a', alignItems: 'center', justifyContent: 'center' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  priceTxt: { fontFamily: SERIF, fontSize: 24, color: '#4a2a10', fontWeight: 'bold' },
-  statusTag: { fontFamily: SERIF, fontSize: 13, color: '#fff3d0', backgroundColor: '#8a5a2a', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 1, overflow: 'hidden' },
-  descTxt: { fontFamily: SERIF, fontSize: 15, color: '#6a4524', marginBottom: 4 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#d9bd86', paddingVertical: 2 },
-  detailKey: { fontFamily: SERIF, fontSize: 14, color: '#7a5030' },
-  detailVal: { fontFamily: SERIF, fontSize: 14, color: '#4a2a10', fontWeight: 'bold' },
+  priceTxt: { fontFamily: SERIF, fontSize: 22, color: '#4a2a10' },
+  statusTag: { fontFamily: 'Nunito', fontSize: 11, color: '#fff3d0', backgroundColor: '#8a5a2a', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 1, overflow: 'hidden' },
+  descTxt: { fontFamily: 'Nunito', fontSize: 13, color: '#6a4524', marginBottom: 4 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#e2d2b4', paddingVertical: 2 },
+  detailKey: { fontFamily: 'Nunito', fontSize: 12, color: '#7a5030' },
+  detailVal: { fontFamily: SERIF, fontSize: 13, color: '#4a2a10' },
   cartBtns: { flexDirection: 'row', gap: 10, marginTop: 8, justifyContent: 'center' },
   cartAct: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
-  recX: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#b98a4e', alignItems: 'center', justifyContent: 'center' },
-  recXTxt: { fontFamily: SERIF, fontSize: 16, color: '#fff', fontWeight: 'bold', lineHeight: 18 },
+  recX: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#cbb08a', alignItems: 'center', justifyContent: 'center' },
+  recXTxt: { fontFamily: SERIF, fontSize: 15, color: '#fff', lineHeight: 18 },
   recRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
-  recName: { flex: 1, fontFamily: SERIF, fontSize: 16, color: '#4a2a10' },
-  recPrice: { fontFamily: SERIF, fontSize: 16, color: '#4a2a10', minWidth: 40, textAlign: 'right' },
-  recRule: { height: 2, backgroundColor: '#b98a4e', marginVertical: 4 },
-  panelHint: { fontFamily: SERIF, fontSize: 13, color: '#7a5030', textAlign: 'center', marginTop: 6 },
+  recName: { flex: 1, fontFamily: 'Nunito', fontSize: 14, color: '#4a2a10' },
+  recPrice: { fontFamily: 'Nunito', fontSize: 14, color: '#4a2a10', minWidth: 40, textAlign: 'right' },
+  recRule: { height: 2, backgroundColor: '#cbb08a', marginVertical: 4 },
+  panelHint: { fontFamily: 'Nunito', fontSize: 11, color: '#7a5030', textAlign: 'center', marginTop: 6 },
   hintChip: { backgroundColor: '#f3e0b6', borderWidth: 3, borderColor: '#8a5a2a', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2 },
-  hintText: { fontFamily: SERIF, fontSize: 13, color: '#4a2a10' },
+  hintText: { fontFamily: 'Nunito', fontSize: 11, color: '#4a2a10' },
 });

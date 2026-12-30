@@ -1,73 +1,44 @@
-import React, { useState, useCallback } from 'react';
-import { Image } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import ReAnimated, { useSharedValue, useAnimatedStyle, runOnJS } from 'react-native-reanimated';
+import React, { useRef, useState } from 'react';
+import { View } from 'react-native';
+import { stagePan } from '../engine/stage';
+import { hangOn } from '../engine/snapPoints';
+import HangingArt, { hangingBox } from './HangingArt';
 
-// Drag a hanging pot from its source (stool) onto a free hook. Ghost pots show
-// at every free hook while dragging; snaps to the best hook (horizontal match
-// matters most) and calls onPlace(point). Used by the Balcony and the Sunroom.
-export default function DraggableHangingPot({ startX, startY, potW, potH, dragW, dragH, ghostW, ghostH, targets, onPlace, dragSource, ghostSource }) {
-  const tx = useSharedValue(startX);
-  const ty = useSharedValue(startY);
-  const ox = useSharedValue(startX);
-  const oy = useSharedValue(startY);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const trySnap = useCallback((x, y) => {
-    // Hooks on a rod differ mainly in x (same y per rod), and the pot hangs below
-    // the rod, so the drop y is always well under pt.y. Weight x distance heavily
-    // and y loosely so we snap to the column you aimed at, not a wrong neighbour.
-    const X_RANGE = 70;   // must be within this horizontal band of a hook
-    const Y_RANGE = 260;  // generous vertical band (rod → bottom of hanging pot)
-    let best = null, bestScore = Infinity;
-    for (const pt of targets) {
-      const dx = Math.abs(x - pt.x);
-      const dy = Math.abs(y - pt.y);
-      if (dx > X_RANGE || dy > Y_RANGE) continue;
-      const score = dx * 3 + dy; // x dominates the choice
-      if (score < bestScore) { bestScore = score; best = pt; }
-    }
-    if (best) onPlace(best);
-    tx.value = startX;
-    ty.value = startY;
-    setIsDragging(false);
-  }, [targets, onPlace, startX, startY]);
-
-  const drag = Gesture.Pan()
-    .onStart(() => { ox.value = tx.value; oy.value = ty.value; runOnJS(setIsDragging)(true); })
-    .onUpdate((e) => { tx.value = ox.value + e.translationX; ty.value = oy.value + e.translationY; })
-    .onEnd(() => { runOnJS(trySnap)(tx.value, ty.value); });
-
-  const animStyle = useAnimatedStyle(() => ({
-    position: 'absolute',
-    left: tx.value - potW / 2,
-    top: ty.value,
-    width: potW,
-    height: potH,
-    zIndex: 600,
-  }));
-
+// Take a new hanging pot from its button and hang it up. While you drag, every free hook shows where a pot can hang; the nearest
+// one shows it at the height of your finger, on its wire, and that is exactly where it stays. A tap calls onTap.
+const REACH = 90;
+export default function DraggableHangingPot({ startX, startY, potW, potH, h, pot, targets, onPlace, onTap }) {
+  const [at, setAt] = useState(null);
+  const live = useRef({});
+  live.current = { startX, startY, targets, onPlace, onTap, h };
+  // the pot is held by its middle; near the bottom row it is still in the hand, not on a hook
+  const spot = (g) => { const l = live.current; return g.dy > -l.h * 0.4 ? null : hangOn(l.targets, l.startX + g.dx, l.startY + g.dy - l.h * 0.25, REACH); };
+  const pan = useRef(stagePan({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => { const l = live.current; if (Math.hypot(g.dx, g.dy) > 7) setAt({ x: l.startX + g.dx, y: l.startY + g.dy - l.h * 0.25, spot: spot(g) }); },
+    onPanResponderRelease: (_, g) => {
+      const l = live.current;
+      setAt(null);
+      if (Math.hypot(g.dx, g.dy) <= 7) { l.onTap && l.onTap(); return; }
+      const s = spot(g);
+      if (s) l.onPlace(s);
+    },
+    onPanResponderTerminate: () => setAt(null),
+  })).current;
+  const bx = hangingBox(pot, h);
+  const show = (p, key, opacity, z) => (
+    <View key={key} pointerEvents="none" style={{ position: 'absolute', left: p.x - bx.hookX, top: p.y, width: bx.w, height: bx.h, opacity, zIndex: z }}>
+      <HangingArt pot={pot} h={h} wire={p.wire || 0} still />
+    </View>
+  );
   return (
     <>
-      {isDragging && targets.map((pt) => (
-        <Image
-          key={pt.id}
-          source={ghostSource}
-          style={{ position: 'absolute', left: pt.x - ghostW / 2, top: pt.y, width: ghostW, height: ghostH, opacity: 0.4, zIndex: 4 }}
-          resizeMode="contain"
-        />
-      ))}
-      <GestureDetector gesture={drag}>
-        <ReAnimated.View style={animStyle}>
-          {isDragging && (
-            <Image
-              source={dragSource}
-              style={{ position: 'absolute', left: -(dragW - potW) / 2, top: 0, width: dragW, height: dragH }}
-              resizeMode="contain"
-            />
-          )}
-        </ReAnimated.View>
-      </GestureDetector>
+      {at && targets.filter((t) => t.id !== at.spot?.id).map((t) => show(t, t.id, 0.35, 4))}
+      {at && (at.spot ? show(at.spot, 'spot', 1, 600) : show(at, 'held', 1, 600))}
+      <View {...pan.panHandlers} accessibilityRole="button" accessibilityLabel="New hanging pot: drag it onto a hook, or tap to choose the style"
+        style={{ position: 'absolute', left: startX - potW / 2, top: startY, width: potW, height: potH, zIndex: 600 }} />
     </>
   );
 }

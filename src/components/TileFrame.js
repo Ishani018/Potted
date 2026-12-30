@@ -1,18 +1,9 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
+import { BOOK_ART } from '../engine/flowers';
 
-// The card behind a book tile: 'empty', 'found', 'selected' or 'locked'. A plain cream card with a brown edge;
-// the chosen one gets a green edge. Put it first inside the tile; it stretches to fill it.
-const LOOK = {
-  empty:    { backgroundColor: '#efdcae', borderColor: '#cdae78' },
-  found:    { backgroundColor: '#f7e8c2', borderColor: '#b98a4e' },
-  selected: { backgroundColor: '#fbf0cf', borderColor: '#5a8a3a' },
-  locked:   { backgroundColor: '#e2cfa0', borderColor: '#c4a56e' },
-};
+// What stands behind a picture on a book page: nothing, except a soft watercolour wash under the chosen one.
 export default function TileFrame({ state = 'empty' }) {
-  return <View pointerEvents="none" style={[styles.fill, LOOK[state] || LOOK.empty, state === 'selected' && { borderWidth: 3 }]} />;
+  if (state !== 'selected') return null;
+  return <Image source={BOOK_ART.wash} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="contain" />;
 }
-
-const styles = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFillObject, borderRadius: 10, borderWidth: 2 },
-});

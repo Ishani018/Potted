@@ -7,39 +7,42 @@ import { playSfx } from '../engine/audio';
 import { SFX } from '../engine/assets';
 import { useGame } from '../context/GameContext';
 import { ROOM_BGS, UI_IMAGES, PAINTING_IMAGES, PET_IMAGES, HANGING_PLANT_IMAGES, HPOT_META, POTTED_PLANT_IMAGES, SEED_IMAGES } from '../engine/assets';
-import { getSnapPoints, WATERING_CAN_POSITIONS, DECOR_POSITIONS, POT_SOURCE_POSITIONS, scalePoint } from '../engine/snapPoints';
+import { getSnapPoints, hungPoint, WATERING_CAN_POSITIONS, DECOR_POSITIONS, POT_SOURCE_POSITIONS, scalePoint } from '../engine/snapPoints';
 import { seedType, heldSeedHint, PETS, pestInfo } from '../constants/gameData';
-import { pestRewardFor } from '../engine/petEffects';
 import { useToast } from '../components/Toast';
 import { projectSize, projectPoint } from '../engine/project';
 
 import CoinHUD from '../components/CoinHUD';
-import HangingArt, { hangingBox } from '../components/HangingArt';
+import GoInside from '../components/GoInside';
+import HungPot from '../components/HungPot';
 import PlantSlot from '../components/PlantSlot';
 import HeldSeedBanner from '../components/HeldSeedBanner';
 import RemedyBar, { useRemedyUse } from '../components/RemedyBar';
 import DraggableHangingPot from '../components/DraggableHangingPot';
 import SupplyTile, { supplySlot } from '../components/SupplyTile';
 import RoomPets from '../components/RoomPets';
+import PetCare from '../components/PetCare';
 import ScreenHud from '../components/ScreenHud';
 import WateringCan from '../components/WateringCan';
 import PlantPopup from '../components/PlantPopup';
+import PotShelf from '../components/PotShelf';
 import InventoryOverlay from '../components/InventoryOverlay';
 
 // Pot types in this room (Balcony: hanging pots only) — seeds of another type can't be planted here.
 const ROOM_TYPES = ['hanging'];
 
 // height of a hanging pot in the room, in base pixels (the PlantSlot default is the same)
-const HANG_POT_H = 200;
+const HANG_POT_H = 186;
 
-export default function Room2Screen({ navigation }) {
+export default function Room2Screen({ navigation, room = 2 }) {
   const { width: sw, height: sh } = useLayout();
   const { state, dispatch } = useGame();
   const { player, slots, heldSeed } = state;
 
   const [popup, setPopup] = useState(null);
+  const [pots, setPots] = useState(null);   // the row of pots to choose from: { type, slotId }
   const [invOpen, setInvOpen] = useState(false);
-  const canDragging = useRef(false);
+  const canDragging = useRef(false), sow = useRef(null);      // sow = the empty pot you are choosing a seed for
   const [toast, showToast] = useToast();
   const tryRemedy = useRemedyUse(showToast);
 
@@ -49,14 +52,16 @@ export default function Room2Screen({ navigation }) {
     }
   }, [state.initialized, sw, sh]);
 
-  const bgSource = ROOM_BGS.room2;
+  const bgSource = room > 3 ? ROOM_BGS.flat2 : ROOM_BGS.room2;
 
-  const hangingPoints = getSnapPoints(2, 'hanging', sw, sh);
+  const hooks = getSnapPoints(room, 'hanging', sw, sh);
+  const hangingPoints = hooks.map((pt) => hungPoint(pt, slots[pt.id]?.drop));   // each pot at the height it was hung
+  const freeHooks = hooks.filter((pt) => !slots[pt.id]?.hasPot);
+  const hooksFor = (id) => hooks.filter((pt) => pt.id === id || !slots[pt.id]?.hasPot);
   const allSnapPoints = hangingPoints;
 
-  const plantedSlots = Object.values(slots).filter((s) => s.room === 2 && s.flowerKey);
+  const plantedSlots = Object.values(slots).filter((s) => s.room === room && s.flowerKey);
 
-  const dragTargets = hangingPoints.filter((pt) => !slots[pt.id]?.hasPot);
 
   const rawCan = WATERING_CAN_POSITIONS[2];
   const canPos = scalePoint(rawCan.x, rawCan.y, sw, sh);
@@ -88,14 +93,19 @@ export default function Room2Screen({ navigation }) {
     }
   }, [heldSeed, dispatch, showToast]);
 
+  const handleHang = useCallback((slotId, toId, drop) => dispatch({ type: 'HANG_POT', slotId, toId, drop }), [dispatch]);
+
   const handlePickSeed = useCallback((item) => {
     dispatch({ type: 'HOLD_SEED', invItemId: item.id, flowerKey: item.flowerKey });
     setInvOpen(false);
+    // chosen for a pot you had tapped: it goes straight in
+    const s = sow.current; sow.current = null;
+    if (s && seedType(item.flowerKey) === s.type) { dispatch({ type: 'PLANT_HELD', slotId: s.slotId }); playSfx(SFX.pop, 0.9); }
   }, [dispatch]);
 
   const handlePlacePot = useCallback((pt) => {
-    dispatch({ type: 'PLACE_POT', slotId: pt.id, room: 2 });
-  }, [dispatch]);
+    dispatch({ type: 'PLACE_POT', slotId: pt.id, room, drop: pt.drop }); playSfx(SFX.pop, 0.9);
+  }, [dispatch, room]);
 
   const handleWater = useCallback((slotId) => {
     if (slots[slotId]?.pest) { showToast(`${pestInfo(slots[slotId].pest).name} on that plant! Clear it first`); return; }
@@ -103,16 +113,12 @@ export default function Room2Screen({ navigation }) {
   }, [dispatch, slots, showToast]);
 
   const handlePestPress = useCallback((slot) => {
-    const reward = pestRewardFor(player, slot.room);
     dispatch({ type: 'REMOVE_PEST', slotId: slot.slotId });
-    showToast(`Bug shooed! +${reward} coins`);
   }, [dispatch, showToast, player]);
 
   // Tap a pet → what it does for this room.
-  const handlePetPress = useCallback((petKey) => {
-    const pet = PETS[petKey];
-    if (pet?.effect) showToast(`${pet.name} · ${pet.effect.title}: ${pet.effect.desc}`, 3500);
-  }, [showToast]);
+  const [petOpen, setPetOpen] = useState(null);
+  const handlePetPress = useCallback((petKey, at) => setPetOpen({ petKey, at }), []);
 
   const handleBlockedSeed = useCallback((item) => {
     showToast(seedType(item.flowerKey) === 'hanging'
@@ -120,7 +126,7 @@ export default function Room2Screen({ navigation }) {
       : 'Shelf flower · plant it in a shelf pot');
   }, [showToast]);
 
-  const handlePopupHarvest = () => { if (popup) dispatch({ type: 'HARVEST_PLANT', slotId: popup.slot.slotId }); setPopup(null); };
+  const handlePopupHarvest = () => { if (popup) { dispatch({ type: 'HARVEST_PLANT', slotId: popup.slot.slotId }); playSfx(SFX.pop, 0.9); } setPopup(null); };
   const handlePopupRemove = () => { if (popup) dispatch({ type: 'REMOVE_PLANT', slotId: popup.slot.slotId, deletePot: true }); setPopup(null); };
 
   const photoFrameKey = player.placedDecor?.room2?.photoFrame ?? null;
@@ -132,9 +138,6 @@ export default function Room2Screen({ navigation }) {
   // drag + ghost + placed empty pot share the same image (emptyhangingpotwithseed)
   // and size so they all match. Bump this number to resize all three together.
   const dragW = Math.round(projectSize(HANG_POT_H, sw, sh));
-  const dragH = dragW; // square (1024×1024)
-  const ghostW = dragW;
-  const ghostH = dragH;
   const rawPos2 = POT_SOURCE_POSITIONS[2];
   const potTile = supplySlot(1, sw, sh);
   const potSrcPos = { x: potTile.cx, y: potTile.cy + potH / 2 };
@@ -149,16 +152,7 @@ export default function Room2Screen({ navigation }) {
         />
 
         {/* Placed pets */}
-        <RoomPets room={2} sw={sw} sh={sh} onPetPress={handlePetPress} />
-
-        {/* Pet */}
-        {petKey && (
-          <Image
-            source={PET_IMAGES[petKey]}
-            style={{ position: 'absolute', left: sw * 0.07, top: sh * 0.55, width: 70, height: 70 }}
-            resizeMode="contain"
-          />
-        )}
+        <RoomPets room={room} sw={sw} sh={sh} onPetPress={handlePetPress} hide={petOpen?.petKey} />
 
         {/* The pot you can drag out sits in the bottom row, next to the bag */}
         <SupplyTile slot={1} sw={sw} sh={sh} source={HPOT_META[player.hangingPot || 'macrame'].src} />
@@ -167,14 +161,11 @@ export default function Room2Screen({ navigation }) {
           startY={potSrcPos.y - potH}
           potW={potW}
           potH={potH}
-          dragW={dragW}
-          dragH={dragH}
-          ghostW={ghostW}
-          ghostH={ghostH}
-          targets={dragTargets}
+          targets={freeHooks}
           onPlace={handlePlacePot}
-          dragSource={HPOT_META[player.hangingPot || 'macrame'].src}
-          ghostSource={HPOT_META[player.hangingPot || 'macrame'].src}
+          h={dragW}
+          pot={player.hangingPot || 'macrame'}
+          onTap={() => setPots({ type: 'hanging' })}
         />
 
         {/* Empty placed hanging pots — pot dragged onto a rod, no seed yet */}
@@ -184,14 +175,7 @@ export default function Room2Screen({ navigation }) {
         }).map((pt) => {
           const s = slots[pt.id];
           return (
-            <TouchableOpacity
-              key={`emptypot_${pt.id}`}
-              style={{ position: 'absolute', left: pt.x - hangingBox(s.pot || 'macrame', dragW).hookX, top: pt.y, width: hangingBox(s.pot || 'macrame', dragW).w, height: hangingBox(s.pot || 'macrame', dragW).h, zIndex: 5 }}
-              activeOpacity={0.85}
-              onPress={() => handleEmptyPotPress(pt.id, s, pt)}
-            >
-              <HangingArt pot={s.pot || 'macrame'} h={dragW} wire={pt.wire || 0} />
-            </TouchableOpacity>
+            <HungPot key={`emptypot_${pt.id}`} slot={s} position={pt} hooks={hooksFor(pt.id)} h={dragW} onPress={() => handleEmptyPotPress(pt.id, s, pt)} onHang={handleHang} />
           );
         })}
 
@@ -210,7 +194,7 @@ export default function Room2Screen({ navigation }) {
               slot={slot}
               position={pt}
               onPress={handleSlotPress}
-              onPestPress={handlePestPress}
+              onPestPress={handlePestPress} hooks={slot.type === 'hanging' ? hooksFor(slot.slotId) : undefined} onHang={handleHang}
               baseWidthOverride={isSeedVisible ? 85 : 200}
             />
           );
@@ -226,14 +210,13 @@ export default function Room2Screen({ navigation }) {
         />
 
         <CoinHUD />
+        <GoInside room={room} navigation={navigation} />
 
         {/* Standard HUD — settings (TL) + map (TR) + inventory (BL) */}
         <ScreenHud
           sw={sw} sh={sh}
-          onSettings={() => navigation.navigate('Settings')}
           onMap={() => navigation.navigate('Map')}
           onInventory={() => setInvOpen(true)}
-          onBook={() => navigation.navigate('FlowerBook')}
         />
         <RemedyBar sw={sw} sh={sh} slot0={2} />
 
@@ -246,17 +229,21 @@ export default function Room2Screen({ navigation }) {
             onHarvest={handlePopupHarvest}
             onRemove={handlePopupRemove}
             onClose={() => setPopup(null)}
+            onPlant={(s) => { sow.current = s; setPopup(null); setInvOpen(true); }}
+            onPots={(s) => { setPopup(null); setPots({ type: s.type, slotId: s.slotId }); }}
           />
         )}
+        {pots && <PotShelf {...pots} onClose={() => setPots(null)} />}
 
         {heldSeed && !invOpen && (
           <HeldSeedBanner flowerKey={heldSeed.flowerKey} hint={heldSeedHint(heldSeed.flowerKey, ROOM_TYPES)} onCancel={() => dispatch({ type: 'CLEAR_HELD' })} />
         )}
 
         {toast}
+        {petOpen && <PetCare {...petOpen} onClose={() => setPetOpen(null)} />}
 
         {invOpen && (
-          <InventoryOverlay onClose={() => setInvOpen(false)} onPick={handlePickSeed} roomTypes={ROOM_TYPES} onBlocked={handleBlockedSeed} />
+          <InventoryOverlay onClose={() => { sow.current = null; setInvOpen(false); }} onPick={handlePickSeed} roomTypes={ROOM_TYPES} onBlocked={handleBlockedSeed} />
         )}
       </View>
     </GestureHandlerRootView>
