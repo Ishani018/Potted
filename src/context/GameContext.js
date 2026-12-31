@@ -322,6 +322,18 @@ function core(state, action) {
       return { ...state, slots };
     }
 
+    // Post Office: first visit of a day fixes today's baselines; quests count progress since then.
+    case 'QUEST_START': {
+      const { day } = action, q = state.player.quests;
+      if (q?.day === day) return state;
+      return { ...state, player: { ...state.player, quests: { day, base: { harvest: state.player.harvestCount ?? 0, served: state.player.customersServed ?? 0 }, claimed: [] } } };
+    }
+    case 'QUEST_CLAIM': {
+      const { id, coins = 0, day } = action, q = state.player.quests;
+      if (!q || q.day !== day || q.claimed.includes(id)) return state;
+      return { ...state, player: { ...state.player, coins: state.player.coins + coins, quests: { ...q, claimed: [...q.claimed, id] } } };
+    }
+
     // Buy a packed nursery gift box → goes into Bag closed until the player taps to unpack it!
     case 'BUY_BOX': {
       const { boxId, price = 0 } = action;

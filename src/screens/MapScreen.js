@@ -28,6 +28,7 @@ const PLACES = [
   { label: 'Market',     dest: 'Trade',    x0: 980,  y0: 195, x1: 1165, y1: 330,  lx: 1072, ly: 215, id: 'Market2' },
   { label: 'Apartments', dest: 'Building', x0: 875,  y0: 330, x1: 1320, y1: 745,  lx: 1095, ly: 390 },
   { label: 'Café',       dest: 'Gallery',  x0: 1320, y0: 165, x1: 1665, y1: 475,  lx: 1495, ly: 215 },
+  { label: 'Post Office', dest: 'PostOffice', x0: 1690, y0: 0, x1: 1860, y1: 190, lx: 1775, ly: 20 },
   { label: 'My Plot',    dest: 'Plot',     x0: 1275, y0: 680, x1: 1935, y1: 1085, lx: 1605, ly: 830 },
 ];
 

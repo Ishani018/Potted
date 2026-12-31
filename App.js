@@ -27,6 +27,7 @@ import CounterScreen from './src/screens/CounterScreen';
 import TradeScreen from './src/screens/TradeScreen';
 import TradingScreen from './src/screens/TradingScreen';
 import GalleryScreen from './src/screens/GalleryScreen';
+import PostOfficeScreen from './src/screens/PostOfficeScreen';
 import BuildingScreen from './src/screens/BuildingScreen';
 import LobbyScreen from './src/screens/LobbyScreen';
 import PlotScreen from './src/screens/PlotScreen';
@@ -92,6 +93,7 @@ export default function App() {
                   <Stack.Screen name="Trade" component={TradeScreen} />
                   <Stack.Screen name="Trading" component={TradingScreen} />
                   <Stack.Screen name="Gallery" component={GalleryScreen} />
+                  <Stack.Screen name="PostOffice" component={PostOfficeScreen} />
                   <Stack.Screen name="Lobby" component={LobbyScreen} />
                   <Stack.Screen name="Building" component={BuildingScreen} />
                   <Stack.Screen name="Plot" component={PlotScreen} />
