@@ -86,7 +86,7 @@ export function Smoke({ x, y }) {
 }
 const COLD = { red: require('../../assets/furn/red_fireplace_cold.webp'), green: require('../../assets/furn/green_fireplace_cold.webp'), cream: require('../../assets/furn/cream_fireplace_cold.webp'), purple: require('../../assets/furn/purple_fireplace_cold.webp') };      // the fire is out
 const evening = () => { const h = new Date().getHours(); return h >= 19 || h < 6; };
-export const Roof = React.memo(function Roof({ f, faint }) { const b = roofBox(f); return <Image source={pic(ROOFS, f.c).src[f.w]} resizeMode="stretch" style={{ position: 'absolute', ...b, opacity: faint ? 0.7 : 1 }} />; });
+export const Roof = React.memo(function Roof({ f, faint }) { const b = roofBox(f); return <Image source={pic(ROOFS, f.c).src[f.w] ?? pic(ROOFS, f.c).src[24]} resizeMode="stretch" style={{ position: 'absolute', ...b, opacity: faint ? 0.7 : 1 }} />; });
 
 // One thing you have put out, in its place.
 export function PlotItem({ plot, it, faint, bounce }) {

@@ -259,7 +259,7 @@ export function paper(plot, id, cells) {
 }
 // A roof is dragged from one wall to the other and rests on the highest thing between them.
 export function roofOver(plot, colour, a, b) {
-  let x = Math.max(0, Math.min(a[0], b[0])), end = Math.min(COLS - 1, Math.max(a[0], b[0])), w = end - x + 1; if (w % 2) { if (x + w < COLS) w++; else { x--; w++; } } w = Math.max(4, Math.min(24, w)); if (x + w > COLS) x = COLS - w;
+  let x = Math.max(0, Math.min(a[0], b[0])), end = Math.min(COLS - 1, Math.max(a[0], b[0])), w = end - x + 1; if (w % 2) { if (x + w < COLS) w++; else { x--; w++; } } w = Math.max(4, Math.min(44, w)); if (x + w > COLS) x = COLS - w;
   const g = gridOf(plot); let r = ROWS; for (let c = x; c < x + w; c++) { let q = 0; while (q < ROWS && !g.holds(c, q)) q++; r = Math.min(r, q); }
   r -= 1; const f = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e4), x, w, r, c: colour }, high = TOP + r * U - (w / 4) * U < -6;
   // walls that are not quite the same height: the shorter one is built up to the roof in its own material

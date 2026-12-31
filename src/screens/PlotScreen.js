@@ -34,6 +34,8 @@ const RUG = { id: 'rugs', label: 'Rugs', match: (d, set) => d.rug && d.set === s
 const TABS = DECOR_TABS.filter((t) => t.furniture).flatMap((t) => (t.id === 'living' ? [{ ...t, match: (d, set) => !d.rug && t.match(d, set) }, RUG] : [t]));
 
 const TAIL = require('../../assets/plot/tail.webp');
+const B = { glove: require('../../assets/ui/b_glove.webp'), pick: require('../../assets/ui/b_pick.webp'), block: require('../../assets/ui/b_blocks.webp'), wall: require('../../assets/ui/b_wall.webp'), part: require('../../assets/ui/b_window.webp'), roof: require('../../assets/ui/b_roof.webp'), brush: require('../../assets/ui/b_brush.webp'), housing: require('../../assets/ui/b_housing.webp'),
+  pot: { green: require('../../assets/ui/b_pot_green.webp'), purple: require('../../assets/ui/b_pot_purple.webp'), red: require('../../assets/ui/b_pot_red.webp'), cream: require('../../assets/ui/b_pot_cream.webp') } };
 const FLAT_BG = { 1: require('../../assets/plot/flat_1.webp'), 2: require('../../assets/plot/flat_2.webp'), 3: require('../../assets/plot/flat_3.webp') };
 const EMPTY = { flat: 1, blocks: {}, walls: {}, roofs: [], items: [], guests: [] };
 
@@ -134,7 +136,16 @@ export default function PlotScreen({ navigation, route }) {
     if (tool.t === 'hand') { const hit = edit && itemAt(w.x, w.y), it = hit && !hit.fix ? hit : null; hand.current.it = it; if (it) { const b = boxOf(plot, it); hand.current.off = [b.cx - w.x, (it.on ? b.foot ?? b.base : defOf(it.key).kind === 'wall' ? b.cy : ['hang', 'roof'].includes(defOf(it.key).kind) ? b.top : b.foot - 12) - w.y]; } }
     else if (tool.t === 'put') aim({ key: tool.key, id: 'new' }, w.x, w.y);
     else if (tool.t === 'brush') brush(w);
+    else if (tool.t === 'housing') housing(w);
     else setTrace(plan(hand.current.a, hand.current.a));
+  };
+  const housing = (w) => {
+    const [c, r] = cellAt(w.x, w.y), room = rooms.find((q) => q.set.has(`${c},${r}`));
+    if (!room) { showToast('Not a room yet: close it in with walls, a floor and a roof'); playSfx(SFX.nope, 0.5); return; }
+    const miss = room.needs.filter((n) => !n.ok);
+    if (miss.length) showToast(`Not a home yet. Needs ${miss.map((n) => n.label).join(', ')}`);
+    else { const type = room.items.some((o) => defOf(o.key).type === 'bed') ? 'Bedroom' : room.items.some((o) => defOf(o.key).type === 'stove') ? 'Kitchen' : room.items.some((o) => ['bookshelf', 'desk'].includes(defOf(o.key).type)) ? 'Study' : 'Living room'; showToast(`${type}: a valid home! ${'\u2665'.repeat(room.hearts)} Somebody will move in. ${room.loves.filter((l) => !l.ok).map((l) => l.label)[0] ? `Cosier with ${room.loves.find((l) => !l.ok).label}` : ''}`); }
+    playSfx(SFX.pop, 0.6);
   };
   const brush = (w) => { const it = itemAt(w.x, w.y), d = it && defOf(it.key), key = d?.furniture && `f_${tool.id}_${d.type}`; if (key && DECOR[key] && key !== it.key) { dispatch({ type: 'PLOT_PAINT', id: it.id, set: tool.id }); playSfx(SFX.pop, 0.6); } };
   const move = (px, py, g) => {
@@ -279,14 +290,15 @@ export default function PlotScreen({ navigation, route }) {
 
       {edit && !shop && (
         <View style={s.bar}>
-          <Slot label="Move things" on={tool.t === 'hand'} onHold={() => setTool({ t: 'hand' })}><Image source={PLOT_ART.hand} style={s.tool} resizeMode="contain" /></Slot>
-          <Slot label="Knock down" on={tool.t === 'break'} onHold={() => setTool({ t: 'break' })}><Image source={PLOT_ART.break} style={s.tool} resizeMode="contain" /></Slot>
+          <Slot label="Move things" on={tool.t === 'hand'} onHold={() => setTool({ t: 'hand' })}><Image source={B.glove} style={s.tool} resizeMode="contain" /></Slot>
+          <Slot label="Knock down" on={tool.t === 'break'} onHold={() => setTool({ t: 'break' })}><Image source={B.pick} style={s.tool} resizeMode="contain" /></Slot>
+          <Slot label="Is this a home? (housing check)" on={tool.t === 'housing'} onHold={() => { setTool({ t: 'housing' }); showToast('Tap a room to see what it still needs, and who would live there'); }}><Image source={B.housing} style={s.tool} resizeMode="contain" /></Slot>
           {KITS.filter((k) => !flat || k.t !== 'roof').map((k) => { const id = last.current[k.t], src = k.t === 'part' ? ((q) => q.src ?? q.views[0][0])(PARTS.find((q) => q.id === id)) : k.t === 'block' ? (BLOCKS.find((q) => q.id === id)?.src ?? PLOT_ART[id]) : k.t === 'wall' ? WALLS.find((q) => q.id === id).src : ROOFS.find((q) => q.id === id).src[4]; return (
-            <Slot key={k.t} label={k.label} on={(tool.kit ?? tool.t) === k.t} onHold={() => setTool(kitTool(k.t, id))}><View style={[s.chip, ['roof', 'part'].includes(k.t) && { borderWidth: 0 }]}><Image source={src} style={{ width: 40, height: k.t === 'roof' ? 30 : k.t === 'part' ? 40 : 34 }} resizeMode={k.t === 'roof' || k.t === 'part' || PLOT_ART[id] ? 'contain' : 'cover'} /></View></Slot>); })}
-          <Slot label="Paint brush" on={tool.t === 'brush'} onHold={() => setTool({ t: 'brush', id: last.current.brush })}><Image source={TOOL_PIC.brush} style={s.tool} resizeMode="contain" /></Slot>
+            <Slot key={k.t} label={k.label} on={(tool.kit ?? tool.t) === k.t} onHold={() => setTool(kitTool(k.t, id))}><Image source={B[k.t]} style={s.tool} resizeMode="contain" /></Slot>); })}
+          <Slot label="Paint brush" on={tool.t === 'brush'} onHold={() => setTool({ t: 'brush', id: last.current.brush })}><Image source={B.brush} style={s.tool} resizeMode="contain" /></Slot>
           <View style={s.gap} />
           <ScrollView key={kit?.t ?? (tool.t === 'brush' ? 'brush' : 'bag')} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: kit ? 10 : 6, alignItems: 'center', paddingRight: 8 }}>
-            {kit || tool.t === 'brush' ? (tool.t === 'brush' ? COLOURS.map((c) => <TouchableOpacity key={c.id} accessibilityLabel={`Paint ${c.id}`} onPress={() => setTool({ t: 'brush', id: c.id })} style={[s.dot, { backgroundColor: c.dot }, tool.id === c.id && s.on]} />)
+            {kit || tool.t === 'brush' ? (tool.t === 'brush' ? COLOURS.map((c) => <TouchableOpacity key={c.id} accessibilityLabel={`Paint ${c.id}`} onPress={() => setTool({ t: 'brush', id: c.id })} style={[s.pot, tool.id === c.id && s.potOn]}><Image source={B.pot[c.id] ?? B.pot.cream} style={{ width: 44, height: 44 }} resizeMode="contain" /></TouchableOpacity>)
               : kitList.map((q) => (
                 <TouchableOpacity key={q.id} activeOpacity={0.8} accessibilityLabel={q.name} onPress={() => setTool(kitTool(kit.t, q.id))} style={{ alignItems: 'center' }}>
                   <View style={[s.swatch, q.fit && { backgroundColor: '#f3deb6' }, tool.id === q.id && s.on]}><Image source={q.src} style={{ width: 50, height: 32 }} resizeMode={q.fit ? 'contain' : 'cover'} /></View>
@@ -334,6 +346,8 @@ const s = StyleSheet.create({
   priceIn: { backgroundColor: '#fdf0d6', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 2 },
   corner: { position: 'absolute', right: 14, zIndex: 40, flexDirection: 'row', gap: 8 },
   dot: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: '#8a6a4a' },
+  pot: { width: 54, height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f3deb6', borderWidth: 2.5, borderColor: 'transparent' },
+  potOn: { backgroundColor: '#fffaf0', borderColor: '#7f9f6b' },
   on: { borderColor: '#4a2a10', borderWidth: 3.5 },
   swatch: { borderRadius: 9, borderWidth: 2, borderColor: '#cbb08a', overflow: 'hidden' },
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: BAR, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, backgroundColor: '#fdf0d6', borderTopLeftRadius: 20, borderTopRightRadius: 20, zIndex: 42, shadowColor: '#3a1e0c', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: -2 }, elevation: 12 },
