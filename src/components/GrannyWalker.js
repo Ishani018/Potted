@@ -4,23 +4,41 @@ import { PIXEL_FONT } from './Pixel';
 import { GRANNY } from '../engine/assets';
 import Bubble from './Bubble';
 
-// Granny Mae strolls through the town on the map, forever. Coordinates are pixels of the town picture (1670x941);
-// `k` converts them to screen pixels. Tap her and she stops to say something.
-// She keeps to the shop pavement, then goes round the bend and up the cobbles toward the far market.
+// Granny Mae strolls along the pavements and plazas of the 2402×1351 town picture.
+// Every node is in 2402×1351 town pixels and multiplied by `k`, so she stays right on the sidewalk at any zoom level.
 const NODES = {
-  A: [420, 660], B: [551, 592], C: [734, 508], D: [902, 430], E: [1040, 362], F: [1169, 265], G: [1244, 158],
+  A: [535, 526],   // pavement in front of Nursery
+  B: [615, 488],   // pavement between Nursery & Adopt
+  C: [692, 449],   // pavement in front of Adopt
+  D: [770, 412],   // pavement in front of Florist
+  E: [848, 372],   // corner by Florist
+  F: [935, 326],   // upper market lane by Conservatory
+  G: [1045, 260],  // upper market street
+  H: [950, 415],   // cross-street top corner beside Apartments
+  I: [1155, 345],  // avenue between Apartments & Café
+  J: [1375, 470],  // Café terrace corner
+  K: [1520, 540],  // Fountain plaza south-west walk
+  L: [1325, 650],  // intersection between Apartments & My Plot
+  M: [1140, 745],  // cross-street bottom corner in front of Apartments
+  N: [960, 655],   // street along Apartments front steps
+  O: [775, 558],   // lower market street intersection
+  P: [1540, 770],  // sidewalk along My Plot fence
 };
-const EDGES = [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F'], ['F', 'G']];
+const EDGES = [
+  ['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'E'], ['E', 'F'], ['F', 'G'],
+  ['E', 'H'], ['H', 'I'], ['I', 'J'], ['J', 'K'], ['J', 'L'],
+  ['L', 'M'], ['M', 'N'], ['N', 'O'], ['O', 'A'], ['H', 'O'], ['L', 'P'],
+];
 const nbrs = (n) => EDGES.filter((e) => e.includes(n)).map((e) => (e[0] === n ? e[1] : e[0]));
-const SPEED = 1.15;       // base px per update
-const TICK = 36;          // about 28 updates a second: she glides
-const FRAME_EVERY = 3;    // a new walking frame every 3 updates (about 9 a second)
+const SPEED = 0.62;       // 2402×1351 town px per update — calm evening stroll
+const TICK = 36;
+const FRAME_EVERY = 3;
 const LINES = [
   'Good evening, dear! Mind the cobbles.',
   'The marigolds at the market are lovely today.',
   'I am just off to see about some herbs.',
   'Come and see me if you have a pest in the garden.',
-  'Such a nice night for a walk.',
+  'Such a nice night for a walk by the fountain.',
 ];
 const USED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 const WALK_BACK = [7, 8, 9, 10, 18, 19, 20, 21];
@@ -30,8 +48,8 @@ const FrameImg = React.memo(function FrameImg({ src, w, h, show, flip }) {
   return <Image source={src} resizeMode="contain" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity: show ? 1 : 0, transform: flip ? [{ scaleX: -1 }] : undefined }} />;
 });
 
-export default function GrannyWalker({ k, z = 8, onOpen, flag }) {
-  const s = useRef({ x: NODES.B[0], y: NODES.B[1], from: 'B', to: 'C', prev: 'B', dx: 1, dy: -0.3, frame: 0, talk: -1, until: 0, sub: 0 }).current;
+export default function GrannyWalker({ k, z = 14, onOpen, flag }) {
+  const s = useRef({ x: NODES.C[0], y: NODES.C[1], from: 'B', to: 'C', prev: 'B', dx: 1, dy: -0.3, frame: 0, talk: -1, until: 0, sub: 0 }).current;
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -40,7 +58,7 @@ export default function GrannyWalker({ k, z = 8, onOpen, flag }) {
       if (s.talk >= 0) { if (now > s.until) s.talk = -1; }
       else {
         const [tx, ty] = NODES[s.to], dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy);
-        if (d <= SPEED * 1.5) {                                    // reached a junction: choose the next road (mostly not straight back)
+        if (d <= SPEED * 1.6) {
           s.x = tx; s.y = ty;
           const opts = nbrs(s.to), fwd = opts.filter((o) => o !== s.from);
           const next = fwd.length && Math.random() < 0.92 ? fwd[Math.floor(Math.random() * fwd.length)] : opts[Math.floor(Math.random() * opts.length)];
@@ -56,33 +74,30 @@ export default function GrannyWalker({ k, z = 8, onOpen, flag }) {
 
   const x = s.x, y = s.y;
   const talking = s.talk >= 0;
-  const depth = 0.98;                                         // the town is drawn from high above: everything keeps its size
-  const up = s.dy < -0.08;                                     // heading up the screen, away from us
+  const up = s.dy < -0.08;
   const faceLeft = s.dx < 0;
   let n, flip = false;
-  if (talking) { n = [11, 12, 13, 14, 15, 16, 17][Math.floor(Date.now() / 450) % 7]; flip = faceLeft; }   // full-body frames, hands clasped, while she chats
+  if (talking) { n = [11, 12, 13, 14, 15, 16, 17][Math.floor(Date.now() / 450) % 7]; flip = faceLeft; }
   else if (up) n = WALK_BACK[s.frame % WALK_BACK.length];
-  else { n = WALK_FRONT[s.frame % WALK_FRONT.length]; flip = faceLeft; }   // walking towards us, facing the way she goes
+  else { n = WALK_FRONT[s.frame % WALK_FRONT.length]; flip = faceLeft; }
   const f = GRANNY[n];
-  const H = 64 * depth * k, w = H * f.w / f.h;
+  const H = 31 * k, w = H * f.w / f.h;
   const left = x * k - w / 2, top = y * k - H;
 
-  // tapping Granny opens her herbalist menu (today's balm, herb swaps); she waits while it is open
   const poke = () => { s.talk = (s.talk + 1) % LINES.length; s.until = Date.now() + 3800; tick((m) => m + 1); onOpen && onOpen(); };
 
   return (
     <>
       <TouchableOpacity activeOpacity={1} onPress={poke} hitSlop={{ top: 14, bottom: 8, left: 16, right: 16 }} style={{ position: 'absolute', left, top, width: w, height: H, zIndex: z }}>
         <View pointerEvents="none" style={{ position: 'absolute', left: w * 0.08, top: H * 0.92, width: w * 0.84, height: H * 0.11, borderRadius: w, backgroundColor: 'rgba(30,18,26,0.42)' }} />
-        {/* all frames stay mounted; only the current one is visible, so nothing reloads between steps (no flicker) */}
         {USED.map((i) => <FrameImg key={i} src={GRANNY[i].src} w={w} h={H} show={i === n} flip={flip} />)}
       </TouchableOpacity>
       {flag && !talking && (
-        <View pointerEvents="none" style={{ position: 'absolute', left: left + w / 2 - 11, top: top - 25, width: 22, height: 22, borderRadius: 11, backgroundColor: '#fbecc8', borderWidth: 2, borderColor: '#8a5a2a', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
-          <Text style={{ fontFamily: PIXEL_FONT, fontSize: 14, lineHeight: 18, color: '#b0532f' }}>!</Text>
+        <View pointerEvents="none" style={{ position: 'absolute', left: left + w / 2 - 9 * Math.max(0.8, k * 0.7), top: top - 20 * Math.max(0.8, k * 0.7), width: 18 * Math.max(0.8, k * 0.7), height: 18 * Math.max(0.8, k * 0.7), borderRadius: 10 * Math.max(0.8, k * 0.7), backgroundColor: '#fbecc8', borderWidth: 1.8, borderColor: '#8a5a2a', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
+          <Text style={{ fontFamily: PIXEL_FONT, fontSize: Math.max(10, Math.round(11 * k * 0.8)), lineHeight: Math.max(13, Math.round(14 * k * 0.8)), color: '#b0532f' }}>!</Text>
         </View>
       )}
-      {talking && <Bubble width={Math.max(230, 260 * k * 1.1)} text={LINES[s.talk]} style={{ left: x * k - Math.max(230, 260 * k * 1.1) * 0.78, top: top - Math.max(230, 260 * k * 1.1) * 0.414 - 4, zIndex: 60 }} />}
+      {talking && <Bubble width={Math.max(200, 190 * k)} text={LINES[s.talk]} style={{ left: x * k - Math.max(200, 190 * k) * 0.78, top: top - Math.max(200, 190 * k) * 0.414 - 4, zIndex: 60 }} />}
     </>
   );
 }

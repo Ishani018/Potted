@@ -1,7 +1,7 @@
 // Posts, carousels and banners.  RAW=raw_dir node posts.mjs OUT_DIR [posts|carousels|banners]
 import fs from 'fs'; import { card, page, sky, sill, potted, pet, person, hung, img, text, small } from './card.mjs'; import { render } from './render.mjs';
 const [out, only] = process.argv.slice(2); const R = (n) => `${process.env.RAW}/${n}.png`; const jobs = [];      // clean takes: stills from film.mjs
-const P = (n, a, at = 0, up = 0, k = 1) => ['plant', n, a, at, up, k], A = (n, at = 0, up = 0, k = 1, flip = 0) => ['pet', 'my_' + n, 0, at, up, k, flip], H = (n, at = 0, up = .1, k = 1, flip = 0) => ['person', n, 0, at, up, k, flip]; const LOGO = 'potted_marketing/logos_icons/potted_logo_sign.png';
+const P = (n, a, at = 0, up = 0, k = 1) => ['plant', n, a, at, up, k], A = (n, at = 0, up = 0, k = 1, flip = 0) => ['pet', 'my_' + n, 0, at, up, k, flip], H = (n, at = 0, up = .1, k = 1, flip = 0) => ['person', n, 0, at, up, k, flip]; const LOGO = 'marketing/logos_icons/potted_logo_sign.png';
 // ---- single posts, each in three shapes: feed 4:5, square, story
 const POSTS = {
   hello: { hour: 'sunset', shot: R('home2'), logo: 1, at: .27, left: [P('hydrenga', 18), A('aki', 1.15, .34, .9)], right: [P('poppy', 14), A('milk', 1.1, .34, .85, 1)] },

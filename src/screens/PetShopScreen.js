@@ -113,7 +113,7 @@ export default function PetShopScreen({ navigation }) {
             onHoverOut={() => setHovered((h) => (h === key ? null : h))}
             onPress={() => setSelected(key)}
           >
-            <PetSprite petKey={key} w={spriteW} h={spriteH} size={(size / PLOPPER_H) * sh} pose={pose} flip={flip} shadow />
+            <PetSprite petKey={key} w={spriteW} h={spriteH} size={(size / PLOPPER_H) * sh} pose={pose || 'sit'} flip={flip} shadow />
             <View style={styles.tagWrap} pointerEvents="none">
               <PetTag show={hovered === key} label={adopted ? (petNames[key] ?? PETS[key].name).toUpperCase() : 'ADOPT'} />
             </View>

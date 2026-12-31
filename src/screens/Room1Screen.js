@@ -225,7 +225,7 @@ export default function Room1Screen({ navigation, room = 1 }) {
           <HeldSeedBanner flowerKey={heldSeed.flowerKey} hint={heldSeedHint(heldSeed.flowerKey, ROOM_TYPES)} onCancel={() => dispatch({ type: 'CLEAR_HELD' })} />
         )}
 
-        {!invOpen && !popup && <Hint screen="garden" spots={{ pot: { x: potTile.cx, y: potTile.cy, r: 40 }, seed: onPlantAt, sow: onPlantAt, pick: onPlantAt, water: { x: canPos.x, y: canPos.y, r: 52 }, deliver: { x: (1306 / 1376) * sw, y: (56 / 768) * sh, r: 32 } }} />}
+        {!invOpen && !popup && <Hint screen="garden" spots={{ pot: { x: potTile.cx, y: potTile.cy, r: 40 }, seed: onPlantAt, sow: onPlantAt, pick: onPlantAt, water: { x: canPos.x, y: canPos.y, r: 52 } }} />}
         {toast}
         {petOpen && <PetCare {...petOpen} onClose={() => setPetOpen(null)} />}
 

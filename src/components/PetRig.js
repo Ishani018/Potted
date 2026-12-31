@@ -89,9 +89,25 @@ function OnePet({ pet, x, y, H, flip, fixed, still, roam, shadow, muddy }) {
     return () => a.stop();
   }, [now]);
 
+  // Continuous frame-by-frame idle motion for multi-frame poses (e.g. our 6-step living pet animations!)
+  const poseFrames = pet.poses[now.pose];
+  useEffect(() => {
+    if (quiet || now.pose === 'walk' || poseFrames.length < 2) return undefined;
+    let timer;
+    const tickFrame = () => {
+      timer = setTimeout(() => {
+        setStep((s) => s + 1);
+        tickFrame();
+      }, rand(360, 560));
+    };
+    timer = setTimeout(tickFrame, rand(80, 420));
+    return () => clearTimeout(timer);
+  }, [now.pose, quiet, poseFrames.length]);
+
   const place = (f) => ({ position: 'absolute', left: (-f.a * f.r * H) / 2, top: -f.r * H, width: f.a * f.r * H, height: f.r * H });
   const face = (left) => [{ scaleX: (left === null ? flip : left) ? -1 : 1 }];
-  const walking = now.pose === 'walk', steps = walking ? pet.poses.walk : [art], w = art.a * art.r * H;
+  const animated = now.pose === 'walk' || (!quiet && poseFrames.length > 1);
+  const steps = animated ? poseFrames : [art], w = art.a * art.r * H;
   return (
     <View pointerEvents="none" style={[styles.feet, { left: x, top: y }]}>
       <Animated.View style={{ transform: [{ translateX: v.walk.interpolate({ inputRange: [-1, 1], outputRange: [-roam, roam] }) }] }}>
@@ -99,9 +115,9 @@ function OnePet({ pet, x, y, H, flip, fixed, still, roam, shadow, muddy }) {
         <Animated.View style={{ width: 0, height: 0, transform: [{ translateY: v.bob.interpolate({ inputRange: [0, 1], outputRange: [0, -H * 0.022] }) }, { scaleY: v.breath.interpolate({ inputRange: [0, 1], outputRange: [1, asleep ? 1.03 : 1.015] }) }] }}>
           {old && <View style={{ position: 'absolute', transform: face(old.left) }}><Image source={old.art.src} fadeDuration={0} style={place(old.art)} /></View>}
           <Animated.View style={{ position: 'absolute', width: 0, height: 0, opacity: v.fade, transform: face(now.left) }}>
-            {steps.map((f, i) => <Image key={i} source={f.src} fadeDuration={0} style={[place(f), { opacity: i === step % steps.length || !walking ? 1 : 0 }]} />)}
+            {steps.map((f, i) => <Image key={i} source={f.src} fadeDuration={0} style={[place(f), { opacity: i === step % steps.length || !animated ? 1 : 0 }]} />)}
             {/* mud: soft patches that follow the pet's own drawing, thickest at the paws. They go one by one as you scrub. */}
-            {muddy > 0 && (() => { const f = steps[walking ? step % steps.length : 0], fw = f.a * f.r * H, fh = f.r * H; return (
+            {muddy > 0 && (() => { const f = steps[animated ? step % steps.length : 0], fw = f.a * f.r * H, fh = f.r * H; return (
               <View needsOffscreenAlphaCompositing style={{ position: 'absolute', left: -fw / 2, top: -fh, width: fw, height: fh, opacity: 0.62 }}>
                 {MUD.slice(0, Math.ceil(MUD.length * Number(muddy))).map(([mx, my, mr], i) => { const r = mr * fh; return (
                   <View key={i} style={{ position: 'absolute', left: mx * fw - r, top: my * fh - r * 0.8, width: r * 2, height: r * 1.6, borderRadius: r, overflow: 'hidden' }}>

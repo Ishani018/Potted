@@ -153,6 +153,7 @@ export default function BuildingScreen({ navigation }) {
 
       {/* floor switcher */}
       <View style={styles.arrows}>
+        <PaintedButton label="Lobby" h={36} fontSize={13} onPress={() => navigation.navigate('Lobby')} />
         {floor < 3 && (
           <PaintedButton tone="green" label="Up" h={36} fontSize={13} onPress={() => go(floor + 1)} />
         )}

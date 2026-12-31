@@ -17,6 +17,7 @@ import LoadingScreen from './src/screens/LoadingScreen';
 import MainScreen from './src/screens/MainScreen';
 import MapScreen from './src/screens/MapScreen';
 import HomeScreen from './src/screens/HomeScreen';
+import ApartmentScreen from './src/screens/ApartmentScreen';
 import GardenScreen from './src/screens/GardenScreen';
 import NurseryScreen from './src/screens/NurseryScreen';
 import PetShopScreen from './src/screens/PetShopScreen';
@@ -94,7 +95,9 @@ export default function App() {
                   <Stack.Screen name="Lobby" component={LobbyScreen} />
                   <Stack.Screen name="Building" component={BuildingScreen} />
                   <Stack.Screen name="Plot" component={PlotScreen} />
-                  <Stack.Screen name="Flat" component={PlotScreen} getId={({ params }) => String(params?.flat)} />
+                  <Stack.Screen name="Flat" getId={({ params }) => String(params?.flat)}>
+                    {({ navigation, route }) => <ApartmentScreen navigation={navigation} route={{ params: { aptId: route.params?.flat } }} />}
+                  </Stack.Screen>
                   <Stack.Screen name="Settings" component={SettingsScreen} />
                   <Stack.Screen name="FlowerBook" component={FlowerBookScreen} />
                   <Stack.Screen name="Bouquet" component={BouquetScreen} />

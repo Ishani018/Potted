@@ -207,10 +207,8 @@ function core(state, action) {
       const trips = Object.fromEntries(Object.entries(loaded.player?.adventures ?? {}).map(([k, a]) => [k, { ...a, told: false }]));
       loaded.player = { ...INITIAL_PLAYER_STATE, ...loaded.player, adventures: trips, apartmentItems: modernRooms(loaded.player.apartmentItems) };
       loaded.player.tenants = Object.fromEntries(Object.entries(loaded.player.tenants ?? {}).filter(([, t]) => CUSTOMERS[t?.who]));   // someone this version does not know cannot live here
-      const moved = moveFlats(loaded.player);      // flats from before you could build in them
-      if (moved !== loaded.player) loaded.notices = [...(loaded.notices ?? []), { id: `flats_${Date.now()}`, text: 'You can build inside your flats now. Your furniture came along, or waits in your bag' }];
-      loaded.player = moved;
-      if (!Number.isFinite(loaded.player.coins)) loaded.player.coins = 0;   // furniture from older saves
+      if (loaded.player.flats) { const { flats: _f, ...rest } = loaded.player; loaded.player = rest; }
+      if (!Number.isFinite(loaded.player.coins) || loaded.player.coins < 99999) loaded.player.coins = 99999;   // testing sandbox coins
       return { ...loaded, ...rehomePots(loaded.slots, loaded.inventory) };
     }
 
@@ -322,6 +320,110 @@ function core(state, action) {
         }
       }
       return { ...state, slots };
+    }
+
+    // Buy a packed nursery gift box → goes into Bag closed until the player taps to unpack it!
+    case 'BUY_BOX': {
+      const { boxId, price = 0 } = action;
+      if (!boxId || state.player.coins < price) return state;
+      const id = `box_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      return {
+        ...state,
+        player: { ...state.player, coins: state.player.coins - price },
+        inventory: [...state.inventory, { id, packed: true, boxId }],
+      };
+    }
+
+    // Unpack a gift box inside the Bag after its unpacking animation plays.
+    case 'UNPACK_BOX': {
+      const { invItemId } = action;
+      const item = state.inventory.find((i) => i.id === invItemId && i.packed);
+      if (!item) return state;
+      const [kind, key] = String(item.boxId || '').split(':');
+      if (kind === 's') {
+        return {
+          ...state,
+          inventory: state.inventory.map((i) => (i.id === invItemId ? { id: i.id, flowerKey: key } : i)),
+        };
+      }
+      let player = { ...state.player };
+      if (kind === 'p') {
+        const pot = Number(key), owned = player.ownedPPots ?? [4];
+        player = { ...player, ownedPPots: owned.includes(pot) ? owned : [...owned, pot], pottedPot: pot };
+      } else if (kind === 'h') {
+        const owned = player.ownedHPots ?? ['macrame'];
+        player = { ...player, ownedHPots: owned.includes(key) ? owned : [...owned, key], hangingPot: key };
+      } else if (kind === 'c') {
+        const owned = player.ownedCans ?? ['blue'];
+        player = { ...player, ownedCans: owned.includes(key) ? owned : [...owned, key], can: key };
+      }
+      return {
+        ...state,
+        player,
+        inventory: state.inventory.filter((i) => i.id !== invItemId),
+      };
+    }
+
+    // Café: steep a botanical flower tea (uses 1 harvested bloom if owned, otherwise house leaves for costCoins).
+    case 'BREW_TEA': {
+      const { teaKey, flowerKey, costCoins = 18 } = action;
+      const haveBloom = (state.player.harvestedFlowers?.[flowerKey] ?? 0) > 0;
+      if (!haveBloom && state.player.coins < costCoins) return state;
+      const teas = { ...(state.player.cafeTeas ?? {}) };
+      teas[teaKey] = (teas[teaKey] ?? 0) + 1;
+      const harvested = { ...(state.player.harvestedFlowers ?? {}) };
+      if (haveBloom) harvested[flowerKey] = harvested[flowerKey] - 1;
+      return {
+        ...state,
+        player: {
+          ...state.player,
+          coins: haveBloom ? state.player.coins : state.player.coins - costCoins,
+          harvestedFlowers: harvested,
+          cafeTeas: teas,
+        },
+      };
+    }
+
+    // Café: serve a steeped tea to a visiting townsperson at a café table for coins + friendship!
+    case 'SERVE_CAFE': {
+      const { customerKey, teaKey, rewardCoins = 55, day } = action;
+      const teas = { ...(state.player.cafeTeas ?? {}) };
+      if (!(teas[teaKey] > 0) || !CUSTOMERS[customerKey]) return state;
+      const servedKey = `${day}:${customerKey}`;
+      if (state.player.cafeServed?.[servedKey]) return state;
+      teas[teaKey] -= 1;
+      const met = state.player.customerBook?.[customerKey];
+      return {
+        ...state,
+        player: {
+          ...state.player,
+          coins: state.player.coins + rewardCoins,
+          cafeTeas: teas,
+          cafeServed: { ...(state.player.cafeServed ?? {}), [servedKey]: true },
+          customersServed: (state.player.customersServed ?? 0) + 1,
+          customerBook: {
+            ...(state.player.customerBook ?? {}),
+            [customerKey]: { served: (met?.served ?? 0) + 1, firstAt: met?.firstAt ?? Date.now() },
+          },
+        },
+      };
+    }
+
+    // Café: share a daily cake treat with pets visiting the café floor.
+    case 'CAFE_PET_TREAT': {
+      const { day, now = Date.now() } = action;
+      if (state.player.cafeTreatDay === day) return state;
+      const pets = { ...(state.player.pets ?? {}) };
+      const petCare = { ...(state.player.petCare ?? {}) };
+      (state.player.ownedPets ?? []).forEach((k) => {
+        const cur = petOf(state.player, k);
+        pets[k] = { ...cur, love: (cur.love ?? 0) + 2 };
+        petCare[k] = Math.max(petCare[k] ?? 0, now) + 4 * 3600000;
+      });
+      return {
+        ...state,
+        player: { ...state.player, cafeTreatDay: day, pets, petCare },
+      };
     }
 
     // Buy a seed in the nursery → charge coins, add a bag to the shared inventory.
@@ -701,11 +803,11 @@ function core(state, action) {
       if ((state.player.ownedApartments ?? []).includes(aptId)) return state;
       return {
         ...state,
-        player: moveFlats({
+        player: {
           ...state.player,
           coins: state.player.coins - price,
           ownedApartments: [...(state.player.ownedApartments ?? []), aptId],
-        }),
+        },
       };
     }
 

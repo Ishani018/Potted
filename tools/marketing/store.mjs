@@ -17,7 +17,7 @@ for (const [set, [w, h, layout]] of Object.entries(SETS)) { if (only && only !==
 if (!only || only === 'feature') {
   const w = 1024, h = 500, top = 436; let o = sky(w, h, 'sunset', .5, 1.02, 1.0) + sill(w, h, top, 'sunset') + hung('petunia', 'basket', 104, 8, 84) + hung('jasmine', 'macrame', 930, 4, 76);
   o += potted('hydrenga', 18, 92, 458, 120) + potted('daisy', 5, 210, 470, 84) + pet('my_aki', 292, 474, 112) + potted('poppy', 14, 934, 458, 120) + potted('peony', 11, 818, 470, 84) + pet('my_milk', 738, 474, 108, 1);
-  o += img('potted_marketing/logos_icons/potted_logo_sign.png', 512 - 262, 60, 524, 524 * 941 / 1672); jobs.push({ out: `${out}/feature_graphic_1024x500.png`, w, h, html: page(w, h, o) });
+  o += img('marketing/logos_icons/potted_logo_sign.png', 512 - 262, 60, 524, 524 * 941 / 1672); jobs.push({ out: `${out}/feature_graphic_1024x500.png`, w, h, html: page(w, h, o) });
 }
 await render(jobs); console.log(jobs.length, 'pictures');
 }

@@ -9,6 +9,7 @@ import { HOME_ROOMS, ROOM_NAMES, roomKey } from '../engine/homes';
 import { depthScale, clampToFloor, clampToWall, PX_PER_M } from '../engine/aptGeometry';
 import { onSide, SLANT, wallsFor } from '../engine/wallSpots';
 import { DECOR, COLOURS, DECOR_TABS, DECOR_START_Y, HANG_Y, STANDS, STAND_ORDER, standOf } from '../engine/decor';
+import { CUSTOMERS } from '../constants/gameData';
 import PottedArt, { pottedLayout } from '../components/PottedArt';
 import HangingArt, { hangingBox } from '../components/HangingArt';
 import PaintedButton from '../components/PaintedButton';
@@ -22,6 +23,7 @@ import PetCare from '../components/PetCare';
 import useThings from '../components/useThings';
 import CustomerSprite from '../components/CustomerSprite';
 import GoalsSheet, { GoalsButton } from '../components/GoalsSheet';
+import TenantSheet from '../components/TenantSheet';
 import { T, Hearts, Coins } from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { playSfx } from '../engine/audio';
@@ -33,7 +35,6 @@ import { WALLPAPERS, PAPERS } from '../engine/wallpapers';
 import { gardenName } from '../engine/gardens';
 import BuildBar, { BAR, Slot, PiecePic, Puff, TOOL_PIC } from '../components/BuildBar';
 import { runsOf, mainPaper, STRIPS } from '../engine/walls';
-import Hint from '../components/Hint';
 import { useBack } from '../engine/back';
 
 const HEAD = 'PottedSerif';
@@ -440,7 +441,6 @@ export default function ApartmentScreen({ navigation, route }) {
               );
             })()}
             {puff && <Puff key={puff.id} {...puff} />}
-            {home && !edit && !petOpen && <Hint screen="home" line={false} spots={Object.fromEntries(['pot', 'seed', 'water', 'pick', 'deliver'].map((id) => { const d = art.doors.find((q) => q.to === (id === 'deliver' ? 'out' : 'garden1')); return [id, { x: ((d.x0 + d.x1) / 2) * W, y: ((d.y0 + d.y1) / 2) * H, r: 58 }]; }))} />}
             {/* the pets who live at home, and the goose: asleep on a footstool if you have put one out, otherwise pottering about */}
             {home && !(edit && tool.t !== 'hand') && <RoomPets room="home" sw={W} sh={H} perches={perches} spots={spots} onPetPress={edit ? undefined : (petKey, at) => setPetOpen({ petKey, at })} hide={petOpen?.petKey} zOf={(y) => 10 + Math.round(y * 100)} />}
             {home && !edit && (stool
@@ -491,10 +491,10 @@ export default function ApartmentScreen({ navigation, route }) {
           <Hearts n={cosy.hearts} size={16} />{edit && <T size={13.5}>{cosy.tip}</T>}
         </Animated.View>
       )}
-      {home && !edit && !petOpen && !sheet && <Hint screen="home" bottom={16} spots={{ pot: { x: -99, y: -99, r: 1 }, seed: { x: -99, y: -99, r: 1 }, water: { x: -99, y: -99, r: 1 }, pick: { x: -99, y: -99, r: 1 }, deliver: { x: -99, y: -99, r: 1 }, decorate: { x: sw - 66, y: sh - 34, r: 54 } }} />}
       <View style={[styles.deco, { bottom: edit ? BAR + 8 : 14 }, shop && { display: 'none' }]}>
         {ghost && DECOR[ghost.key].views && DECOR[ghost.key].kind === 'floor' && <PaintedButton label="Turn" h={40} fontSize={15} onPress={turnIt} />}
         {!edit && home && <PaintedButton label="My plot" h={40} fontSize={15} onPress={() => navigation.navigate('Plot')} />}
+        {!edit && !home && <PaintedButton label={p.tenants?.[aptId] ? CUSTOMERS[p.tenants[aptId].who]?.name ?? 'Tenant' : 'Tenant'} h={40} fontSize={15} onPress={() => setSheet('tenant')} />}
         <PaintedButton tone="green" label={edit ? 'Done' : 'Decorate'} h={40} fontSize={15} onPress={() => { setEdit(!edit); setSelected(null); setToolTo({ t: 'hand' }); setGhost(null); setShop(false); setTimeout(measure, 60); if (!edit) setTab(DECOR_TABS.some((t) => t.id === where) ? where : 'living'); }} />
       </View>
 
@@ -556,6 +556,7 @@ export default function ApartmentScreen({ navigation, route }) {
       {petOpen && <PetCare {...petOpen} lift={lift} onClose={() => setPetOpen(null)} />}
       {things}
       {sheet === 'goals' && <GoalsSheet onClose={() => setSheet(null)} />}
+      {sheet === 'tenant' && <TenantSheet home={aptId} onClose={() => setSheet(null)} />}
       {toast}
       {invOpen && <InventoryOverlay onClose={() => setInvOpen(false)} onPick={() => setInvOpen(false)} />}
     </View>

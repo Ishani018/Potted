@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Image, Pressable, Animated, Easing, StyleSheet } from 'react-native';
+import { View, Image, Pressable, Animated, Easing, StyleSheet, Platform } from 'react-native';
 import { MAIN_BG, SFX } from '../engine/assets';
 import { UI } from '../engine/ui';
 import PaintedButton from '../components/PaintedButton';
@@ -8,6 +8,7 @@ import { playSfx, ensureMusic, setMusicOn, getAudioPrefs, subscribeAudio, loadAu
 
 // Painted at 1672 px across; everything on it is placed in those pixels so it stays put on the street.
 const BG_W = 1670, BG_H = 941;
+const BG_BLUR = Platform.select({ web: 1.5, ios: 5, default: 3 });
 
 // The lamps in the picture: their light breathes a little. [x, y, how far it reaches]
 const LAMPS = [[315, 315, 92], [1215, 368, 54], [1394, 340, 62], [1637, 312, 74]];
@@ -79,13 +80,13 @@ export default function MainScreen({ navigation }) {
 
   return (
     <View style={styles.root} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      <Image source={MAIN_BG} style={styles.bg} resizeMode="cover" />
+      <Image source={MAIN_BG} style={styles.bg} resizeMode="cover" blurRadius={BG_BLUR} />
       {box.w > 0 && (
         <>
           <View pointerEvents="box-none" style={{ position: 'absolute', left, top, width: BG_W * k, height: BG_H * k }}>
             {LAMPS.map(([x, y, r], i) => <LampGlow key={i} x={x * k} y={y * k} r={r * k} delay={i * 170} />)}
           </View>
-          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: left + 912 * k - signW / 2, top: Math.max(6, top + 40 * k), width: signW, height: signH,
+          <Animated.View pointerEvents="none" style={{ position: 'absolute', left: (box.w - signW) / 2, top: Math.max(6, top + 40 * k), width: signW, height: signH,
             transform: [
               { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-signH * 1.1, 0] }) },
               { translateY: -signH / 2 }, { rotate: sway.interpolate({ inputRange: [-1, 1], outputRange: ['-0.7deg', '0.7deg'] }) }, { translateY: signH / 2 },
@@ -93,7 +94,7 @@ export default function MainScreen({ navigation }) {
             <Image source={UI.logo.src} style={{ width: signW, height: signH }} resizeMode="contain" />
           </Animated.View>
 
-          <Animated.View style={{ position: 'absolute', left: left + 912 * k - playW / 2, top: Math.min(top + 740 * k, box.h - playH - 16), transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }}>
+          <Animated.View style={{ position: 'absolute', left: (box.w - playW) / 2, top: Math.min(top + 740 * k, box.h - playH - 16), transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }}>
             <PaintedButton label="Play" tone="green" h={playH} fontSize={62 * k} onPress={handlePlay} style={{ width: playW }} />
           </Animated.View>
         </>
@@ -112,6 +113,6 @@ export default function MainScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#24140b', overflow: 'hidden' },
-  bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  bg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', transform: [{ scale: 1.02 }] },
   corner: { position: 'absolute', top: 14, flexDirection: 'row', gap: 8, zIndex: 10 },
 });

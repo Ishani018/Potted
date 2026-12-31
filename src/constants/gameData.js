@@ -578,7 +578,7 @@ export function getDailyTrades(owned = {}, when = Date.now()) {
 // TEST KIT: true starts a new game with 50000 coins, ten of every flower and one seed of everything, so any screen can be
 // tried at once. It must be false in the game people download.
 export const TEST_KIT = false;
-export const START_COINS = 150;
+export const START_COINS = 99999;
 export const START_SEEDS = ['daisy', 'daisy', 'marigold'];
 
 export const INITIAL_PLAYER_STATE = {

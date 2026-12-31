@@ -49,33 +49,44 @@ const STOCK = SHELVES.flatMap((sh) => sh.ids.map((id, i) => {
 const CAN_SPOT = [662, 649];
 const REGISTER = { x0: 1346, y0: 652, x1: 1578, y1: 878 };
 const LCD = { x: 1462, y: 707 };
-const MAX_BASKET = 10;
-// The cloth on the counter, with room for two rows of boxes. top is how low a thing's feet must be to count as on the counter.
-const CLOTH = { back: 804, front: 884, top: 715 };
-const clothEdges = (y) => { const t = (y - 786) / 105; return [305 - 67 * t, 1183 + 71 * t]; };
-const ROW_OF = MAX_BASKET / 2;
+const MAX_BASKET = 12;   // 4 columns on the counter cloth × up to 3 boxes stacked high!
+const CLOTH = { y: 890, top: 715 };
+const COLS = [434, 638, 842, 1046];
+const STACK_STEP = 44, MAX_STACK = 3;
 const BOX = { w: 172, h: 172 * DAISY_BOX.closed.h / DAISY_BOX.closed.w, fixed: true };
 // The counter is nearer to you than the shelves, so things grow as they come towards it. A box keeps its size.
 const SHELF_SIZE = Object.fromEntries(STOCK.map(({ id, it }) => [id, { w: it.w, h: it.h }]));
 const sized = (id) => { const d = describe(id); return { ...d, ...(SHELF_SIZE[id] || { w: d.w, h: d.h }) }; };
 const nearness = (it) => (it.fixed ? 1 : Math.min(1.5, 190 / it.h));
 const sizeAt = (it, feetY) => 1 + (nearness(it) - 1) * Math.max(0, Math.min(1, (feetY - 560) / 200));
-// Put a box down where you let go. The row nearest your finger takes it if it has room, and its neighbours shuffle aside.
+
+function layoutStacks(list) {
+  const byCol = [[], [], [], []];
+  list.forEach((b) => { const c = Math.max(0, Math.min(3, b.col ?? 0)); byCol[c].push(b); });
+  const out = [];
+  byCol.forEach((stack, col) => {
+    stack.sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0));
+    stack.forEach((b, tier) => {
+      const dx = tier === 1 ? (col % 2 ? 5 : -5) : tier === 2 ? (col % 2 ? -4 : 4) : 0;
+      out.push({ ...b, col, tier, x: COLS[col] + dx, y: CLOTH.y - tier * STACK_STEP });
+    });
+  });
+  return out;
+}
+
+// First 4 boxes line up across the 4 cloth spots; after 4 boxes, new ones stack cutely on top of those 4 boxes!
 function putDown(boxes, box) {
   const rest = boxes.filter((b) => b.key !== box.key);
-  const inRow = (y) => rest.filter((b) => b.y === y);
-  let y = box.y < (CLOTH.back + CLOTH.front) / 2 ? CLOTH.back : CLOTH.front;
-  if (inRow(y).length >= ROW_OF) y = y === CLOTH.back ? CLOTH.front : CLOTH.back;
-  const [l, r] = clothEdges(y), lo = l + BOX.w / 2, hi = r - BOX.w / 2, gap = Math.min(BOX.w + 4, (hi - lo) / (ROW_OF - 1));
-  const row = [...inRow(y), { ...box, y, x: Math.max(lo, Math.min(hi, box.x)) }].sort((a, b) => a.x - b.x);
-  const me = row.findIndex((b) => b.key === box.key), n = row.length, x = row.map((b) => b.x);
-  x[me] = Math.max(lo + me * gap, Math.min(hi - (n - 1 - me) * gap, x[me]));
-  for (let i = me + 1; i < n; i++) x[i] = Math.max(x[i], x[i - 1] + gap);
-  for (let i = me - 1; i >= 0; i--) x[i] = Math.min(x[i], x[i + 1] - gap);
-  for (let i = n - 1, m = hi; i > me; i--, m -= gap) x[i] = Math.min(x[i], m);
-  for (let i = 0, m = lo; i < me; i++, m += gap) x[i] = Math.max(x[i], m);
-  const moved = Object.fromEntries(row.map((b, i) => [b.key, { ...b, x: x[i] }]));
-  return [...boxes.map((b) => moved[b.key] || b), ...(boxes.some((b) => b.key === box.key) ? [] : [moved[box.key]])];
+  const counts = [0, 0, 0, 0];
+  rest.forEach((b) => { counts[b.col ?? 0] += 1; });
+  const emptyCols = [0, 1, 2, 3].filter((c) => counts[c] === 0);
+  // Fill all 4 base spots first before stacking vertically; if moving an existing box, let it stack onto the column nearest your finger
+  const isMove = boxes.some((b) => b.key === box.key);
+  const pool = !isMove && emptyCols.length > 0 ? emptyCols : [0, 1, 2, 3].filter((c) => counts[c] < MAX_STACK);
+  const candidates = pool.length ? pool : [0, 1, 2, 3];
+  const col = candidates.reduce((best, c) => (Math.abs(COLS[c] - box.x) < Math.abs(COLS[best] - box.x) ? c : best), candidates[0]);
+  const tier = counts[col];
+  return layoutStacks([...rest, { ...box, col, tier }]);
 }
 
 // what an item id means: 's:daisy' seed, 'p:12' shelf pot, 'h:chain' hanging pot, 'c:red' can
@@ -150,7 +161,7 @@ function DragItem({ it, at, k, onDrop, onTap, z, from, children }) {
 
 // What happens to a thing you drop: it sinks into the tissue of an open daisy box, the flaps fold in, the lid shuts,
 // and a picture on the lid says what is inside.
-function PackedBox({ item, k }) {
+function PackedBox({ item, k, tier = 0, col = 0 }) {
   const [step, setStep] = useState('open');
   const sink = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(0)).current;
@@ -163,8 +174,9 @@ function PackedBox({ item, k }) {
   const W = BOX.w * k, H = BOX.h * k, art = DAISY_BOX[step], u = W * (DAISY_BOX.closed.front / DAISY_BOX.closed.w) / art.front;
   const near = nearness(item), iw = item.w * near * k, ih = item.h * near * k, small = Math.min(0.72, 86 * k / ih, 104 * k / iw);
   const lw = 74 * k, lh = 58 * k;
+  const tilt = tier === 1 ? (col % 2 ? '1.8deg' : '-1.8deg') : tier >= 2 ? (col % 2 ? '-1.4deg' : '1.4deg') : '0deg';
   return (
-    <Animated.View style={{ width: W, height: H, transformOrigin: 'bottom', transform: [{ scaleY: pop.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 0.92, 1.04, 1] }) }] }}>
+    <Animated.View style={{ width: W, height: H, transformOrigin: 'bottom', transform: [{ rotate: tilt }, { scaleY: pop.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 0.92, 1.04, 1] }) }] }}>
       <Image source={art.src} style={{ position: 'absolute', left: (W - art.w * u) / 2, bottom: 0, width: art.w * u, height: art.h * u }} resizeMode="stretch" />
       {step === 'open' && (
         <Animated.View style={{ position: 'absolute', left: (W - iw) / 2, bottom: 0, width: iw, height: ih, transformOrigin: 'bottom', transform: [
@@ -221,16 +233,20 @@ export default function NurseryScreen({ navigation }) {
   const free = INVENTORY_CAP - (state.inventory?.length ?? 0);
   const total = basket.reduce((n, id) => n + describe(id).price, 0);
 
-  // the painted pots stay where they are; you just cannot buy one you already own
-  const owns = (id) => { const [kind, key] = id.split(':'); return kind === 'p' ? ownedPPots.includes(Number(key)) : kind === 'h' ? ownedHPots.includes(key) : kind === 'c' ? ownedCans.includes(key) : false; };
+  // the painted pots stay where they are; you just cannot buy one you already own (or already have waiting in a box in your Bag)
+  const inBagBox = (id) => (state.inventory ?? []).some((i) => i.packed && i.boxId === id);
+  const owns = (id) => {
+    if (!id.startsWith('s:') && inBagBox(id)) return true;
+    const [kind, key] = id.split(':');
+    return kind === 'p' ? ownedPPots.includes(Number(key)) : kind === 'h' ? ownedHPots.includes(key) : kind === 'c' ? ownedCans.includes(key) : false;
+  };
 
   const addToCart = (id, p) => {
     const d = describe(id);
     if (basket.includes(id) && !id.startsWith('s:')) return;
-    if (owns(id)) { notify({ icon: d.src, title: d.name, subtitle: 'You already have this one.' }); return; }
-    const seeds = basket.filter((b) => b.startsWith('s:')).length + (id.startsWith('s:') ? 1 : 0);
-    if (seeds > free) { notify({ icon: UI_IMAGES.inventorybtn, title: 'Bag is full', subtitle: 'Plant some seeds to make room.' }); return; }
-    if (basket.length >= MAX_BASKET) { notify({ title: 'The counter is full', subtitle: 'Pay for these first.' }); return; }
+    if (owns(id)) { notify({ icon: d.src, title: d.name, subtitle: inBagBox(id) ? 'Already in a box in your Bag!' : 'You already have this one.' }); return; }
+    if (basket.length + 1 > free) { notify({ icon: UI_IMAGES.inventorybtn, title: 'Bag is full', subtitle: 'Unpack or plant some items to make room.' }); return; }
+    if (basket.length >= MAX_BASKET) { notify({ title: 'The counter is full', subtitle: 'Pay for these stacks first.' }); return; }
     const key = nextKey.current++;
     setPlaced((b) => putDown(b, { id, key, x: p[0], y: p[1], from: p }));
     playSfx(SFX.pop, 0.7);
@@ -240,11 +256,7 @@ export default function NurseryScreen({ navigation }) {
     if (basket.length === 0) { notify({ icon: UI_IMAGES.goldcoins, title: 'The counter is empty', subtitle: 'Drag a pot or a seed bag onto it.' }); return; }
     if (coins < total) { playSfx(SFX.nope, 0.8); notify({ icon: UI_IMAGES.goldcoins, title: 'Not enough coins', subtitle: `You need ${total - coins} more for these.` }); return; }
     basket.forEach((id) => {
-      const [kind, key] = id.split(':');
-      if (kind === 's') dispatch({ type: 'BUY_SEED', flowerKey: key, price: SEED_INFO[key].price });
-      else if (kind === 'p') dispatch({ type: 'BUY_PPOT', pot: Number(key), price: PPOT_PRICE[key] });
-      else if (kind === 'h') dispatch({ type: 'BUY_HPOT', pot: key, price: HPOT_INFO[key].price });
-      else dispatch({ type: 'BUY_CAN', can: key, price: CAN_INFO[key].price });
+      dispatch({ type: 'BUY_BOX', boxId: id, price: describe(id).price });
     });
     const lines = [];
     basket.forEach((id) => {
@@ -282,14 +294,14 @@ export default function NurseryScreen({ navigation }) {
             <Text style={{ fontFamily: SERIF, fontSize: 19.5 * k, color: '#ffe7a8' }}>{total}</Text>
           </View>
 
-          {/* what you want stands on the counter in boxes; drag a box off the counter to put the thing back */}
-          {placed.map(({ id, key, x, y, from }) => (
-            <DragItem key={key} it={BOX} at={[x, y]} from={from} k={k} z={y === CLOTH.back ? 20 : 30}
+          {/* what you want stands on the counter in up to 4 neat stacks; drag a box off the counter to put the thing back */}
+          {placed.map(({ id, key, x, y, col = 0, tier = 0, from }) => (
+            <DragItem key={key} it={BOX} at={[x, y]} from={from} k={k} z={20 + tier * 15 + col}
               onDrop={(p) => {
-                if (p[1] < CLOTH.top) { playSfx(SFX.pop, 0.8); setPlaced((q) => q.filter((b) => b.key !== key)); return; }
+                if (p[1] < CLOTH.top) { playSfx(SFX.pop, 0.8); setPlaced((q) => layoutStacks(q.filter((b) => b.key !== key))); return; }
                 setPlaced((q) => putDown(q, { ...q.find((b) => b.key === key), x: p[0], y: p[1] }));
               }} onTap={() => setDetail(id)}>
-              <PackedBox item={sized(id)} k={k} />
+              <PackedBox item={sized(id)} k={k} tier={tier} col={col} />
             </DragItem>
           ))}
           {basket.length > 0 && (
@@ -367,7 +379,10 @@ export default function NurseryScreen({ navigation }) {
               <View style={styles.recRow}><Text style={[styles.recName, { fontWeight: 'bold' }]}>Total</Text><Text style={[styles.recPrice, { fontWeight: 'bold' }]}>{sum}</Text></View>
               <View style={styles.recRow}><Text style={styles.recName}>{paid ? 'Coins left' : 'Your coins'}</Text><Text style={styles.recPrice}>{paid ? receipt.left : coins}</Text></View>
               {paid ? (
-                <Text style={styles.panelHint}>Tap anywhere to close.</Text>
+                <View style={{ alignItems: 'center', marginTop: 6, gap: 6 }}>
+                  <Text style={styles.panelHint}>Your gift boxes are in your Bag — tap each box to unpack it!</Text>
+                  <PlateBtn tone="btnGreen" label="Open Bag" onPress={() => { close(); setInvOpen(true); }} w={140} h={38} />
+                </View>
               ) : (
                 <View style={styles.cartBtns}>
                   <PlateBtn tone="cream" label="Keep shopping" onPress={close} w={160} h={42} />

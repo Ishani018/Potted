@@ -21,4 +21,4 @@ Done: game, icon, store pictures, listing words, privacy page, trailer, reels, p
 4. Try it with TestFlight on a real iPhone and iPad first. It has not been run on either yet.
 
 ## Launch day
-Change "Coming soon" to the store link in the captions (`potted_marketing_kit/words`).
+Change "Coming soon" to the store link in the captions (`marketing/kit/words`).
